@@ -508,7 +508,7 @@ body:not(.order) #personal,.order #brothers,#rooms a:hover{color:var(--red);text
 </header>
 <div id="rooms" hidden>
   <a id="personal" href="?biblioteca">Mi biblioteca</a>
-  <a id="brothers" href="?cofradia">Cofradía de las Chorreras</a>
+  <a id="brothers" href="?cofradia">Cofradía de los Chorreras</a>
   <button id="invite" data-action="invite">Invitar</button>
   <button id="sync" data-action="sync">Sincronizando…</button>
 </div>
@@ -958,7 +958,7 @@ function initSync(){
       modal('Otro hermano vinculado','<p>Abre el enlace en un perfil de navegador distinto para separar los accesos.</p>');
     }else if(!identity){
       const second=candidate.length>64;
-      modal(second?'Cofradía de las Chorreras':'Vincular biblioteca',second?
+      modal(second?'Cofradía de los Chorreras':'Vincular biblioteca',second?
         '<p>Accederás como hermano II. Tu biblioteca personal se quedará en este navegador. Solo se compartirá la lista de la Cofradía y vuestro avance.</p>':
         '<p>Se sincronizarán tus libros y notas cifrados con tus dispositivos. La Cofradía tendrá una lista aparte. Usa este enlace solo en dispositivos propios.</p>',
         'Vincular',()=>{
@@ -977,9 +977,9 @@ function initSync(){
   const bar=$('#rooms');
   bar.hidden=false;
   if(order){
-    $('h1').textContent='Cofradía de las Chorreras';
+    $('h1').textContent='Cofradía de los Chorreras';
     $('.sub').textContent='Dos hermanos de batalla · Un códice';
-    document.title='Cofradía de las Chorreras';
+    document.title='Cofradía de los Chorreras';
     document.body.classList.add('order');
   }
   if(guest)$('#personal').remove();

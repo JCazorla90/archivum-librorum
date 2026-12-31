@@ -4,7 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Archivum Librorum · Registro de lecturas</title>
-<link rel="icon" href="data:,">
+<meta name="theme-color" content="#632323">
+<meta name="apple-mobile-web-app-title" content="Archivum">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<link rel="manifest" href="./app.webmanifest">
 
 <style>
 /* Copyright 2020 The Cinzel Project Authors (https://github.com/NDISCOVER/Cinzel)
@@ -458,7 +462,7 @@ dialog{padding:12px}
 body:not(.order) #personal,.order #brothers,#rooms a:hover{color:var(--red);text-decoration:underline;text-underline-offset:5px}
 #sync{font:12px var(--mono);color:var(--green);margin-left:auto}
 #sync:before{content:'⟳';font-size:19px}
-#pact:not([hidden]){display:flex;gap:10px;justify-content:space-around;flex-wrap:wrap;color:var(--red);font-weight:600;padding:4px 0 15px}
+#pact:not([hidden]){display:flex;align-items:center;overflow-wrap:anywhere;gap:10px;justify-content:space-around;flex-wrap:wrap;color:var(--red);font-weight:600;padding:4px 0 15px}
 .peer{display:block;color:var(--green);font-size:16px;margin-top:3px}
 #invitation{width:100%;margin-bottom:15px}
 .order h1{font-size:clamp(23px,3.8vw,48px)}
@@ -834,6 +838,37 @@ dialog:has(.fetchBook){width:min(680px,95vw);max-height:92dvh;overflow:auto;over
 @keyframes alarmIn{from{opacity:0}}
 @keyframes edictIn{from{transform:translateY(-16px);opacity:0}}
 @keyframes ember{to{opacity:.63}}
+.jacket{display:inline-grid;width:50px;height:68px;flex:none;place-items:center}
+.jacket>*{grid-area:1/1}
+.jacket img,#pickReal img{object-fit:contain;filter:drop-shadow(1px 2px 2px #160c0944)}
+.jacket img{width:50px;height:68px;opacity:0}
+.jacket img.loaded{opacity:1}
+.jacket:has(.loaded) svg{visibility:hidden}
+#realPreview:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+#realPreview button{border:1px solid var(--line);font-size:16px;justify-content:start;padding:9px 14px;text-align:left}
+#realPreview button[aria-pressed=true]{border:2px solid var(--red);background:var(--shade);color:var(--red);font-weight:bold;padding:8px 13px}
+#realPreview button[aria-pressed=true] span:before{content:'✓ '}
+#realPreview svg{flex:none}
+#coverStatus{grid-column:1/-1}
+#coverStatus:empty{display:none}
+dialog .chooseCover{margin-bottom:12px}
+@media(max-width:520px){
+ #realPreview button{flex-direction:column;text-align:center;font-size:14px;overflow-wrap:anywhere;padding:6px}
+ #realPreview button[aria-pressed=true]{padding:5px}
+}
+.credentials label{display:block;margin-bottom:14px}.credentials input{padding:10px;border:1px solid var(--line);background:var(--wash)}#accountStatus{color:var(--red)}#rollName{color:var(--red);margin-top:12px}.menu button{overflow-wrap:anywhere}
+.uploadLine{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0}
+#manualFile[hidden]{display:none}
+#uploadButton,#resetCrop{border:1px solid var(--gold);color:var(--red);font-weight:600}
+#uploadInfo{color:var(--soft);font-size:15px}
+#cropTools:not([hidden]){display:grid;grid-template-columns:36% minmax(0,1fr);align-items:center;gap:15px;margin-block:12px}
+#cropCanvas{width:100%;height:auto;max-width:180px;border:2px solid var(--gold)}
+#cropTools label{display:block;font-size:15px;margin-bottom:5px}
+#cropTools input[type=range]{accent-color:var(--red);min-height:22px;margin:0}
+#cropTools select,#resetCrop{padding:5px;font-size:15px}
+#pact span,#pact button{max-width:100%;overflow-wrap:anywhere}
+#pickReal img{background:var(--shade)}
+#realPreview #forgetCover{grid-column:1/-1;justify-content:center;padding:5px;font-size:14px}#forgetCover[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -995,18 +1030,22 @@ const DEFAULT_BOOKS = [
 ];
 
 const coverNames=['Automática','Sol naciente','Espada alada','Sello arcano','Espadas cruzadas','Dunas','Reloj de arena','Torre','Grimorio','Brújula','Calavera','Luna','Cuervo','Corona','Llama','Árbol'];
-const shops={'casadellibro.com':'Casa del Libro','agapea.com':'Agapea','planetadelibros.com':'Planeta de Libros','buscalibre.es':'Buscalibre','fnac.es':'Fnac','amazon.es':'Amazon España'};
+const shops={'amzn.eu':'Amazon','amzn.to':'Amazon','a.co':'Amazon','casadellibro.com':'Casa del Libro','agapea.com':'Agapea','planetadelibros.com':'Planeta de Libros','buscalibre.es':'Buscalibre','fnac.es':'Fnac','amazon.es':'Amazon España'};
 function bookURL(value){
   try{
     const url=new URL(value);
     if(url.protocol!=='https:'||url.port||url.username||url.password||url.href.length>2048)return null;
     const host=url.hostname.replace(/^www\./,'');
+    if(['amzn.eu','a.co','amzn.to'].includes(host)){url.hostname=host;return url}
     if(Object.hasOwn(shops,host)){
       url.hostname='www.'+host;
       for(const param of [...url.searchParams.keys()]){
         if(/^(utm_.*|gclid|fbclid|ref_|tag)$/i.test(param))url.searchParams.delete(param);
       }
-      if(host==='amazon.es')url.pathname=url.pathname.replace(/(\/dp\/[A-Za-z0-9]{10}).*/,'$1');
+      if(host==='amazon.es'){
+        const product=url.pathname.match(/\/(?:dp|gp\/product|gp\/aw\/d|exec\/obidos\/ASIN)\/([A-Za-z0-9]{10})(?:\/|$)/i);
+        if(product){url.pathname='/dp/'+product[1].toUpperCase();url.search='';url.hash=''}
+      }
     }
     return url;
   }catch{return null}
@@ -1024,17 +1063,214 @@ function decodeText(s){
   area.innerHTML=String(s).replaceAll('<','&lt;');
   return area.value;
 }
+// Portadas comprimidas aparte del registro de lectura.
+const isArt=ref=>typeof ref==='string'&&/^art:[a-f0-9]{64}$/.test(ref);
+const isRaster=s=>typeof s==='string'&&s.length<74000&&/^data:image\/(?:webp|jpeg);base64,[a-zA-Z0-9+/=]+$/.test(s);
+let localArt;
+function artStore(){
+  return localArt??=new Promise((resolve,reject)=>{
+    const db=indexedDB.open('archivum.images',1);
+    db.onupgradeneeded=()=>db.result.createObjectStore('covers');
+    db.onsuccess=()=>resolve(db.result);
+    db.onerror=()=>reject(db.error);
+  });
+}
+async function artRecord(ref,value,room=roomName){
+  const db=await artStore();
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction('covers',value?'readwrite':'readonly');
+    const storage=tx.objectStore('covers');
+    const id=room+':'+ref;
+    const r=value?storage.put(value,id):storage.get(id);
+    tx.oncomplete=()=>resolve(r.result);
+    tx.onabort=()=>reject(tx.error);
+  });
+}
+async function artSecret(room){
+  return room==='private'?identity:guest?identity.slice(65):digest('room:'+identity);
+}
+async function loadArt(ref,room=roomName){
+  const existing=await artRecord(ref,null,room);
+  if(existing)return existing;
+  if(!identity)throw Error();
+  const secret=await artSecret(room);
+  const remote=await accountCall('cover',{room,ref:await digest(secret+ref)},identity);
+  const data=await cipher(secret,ref,remote.payload,true);
+  if(!isRaster(data)||'art:'+await digest(data)!==ref)throw Error();
+  await artRecord(ref,data,room);
+  return data;
+}
+async function uploadArt(local,remote){
+  const known=new Set(remote.books.map(b=>b.coverUrl));
+  const uploads=new Set(local.books.map(b=>b.coverUrl).filter(ref=>isArt(ref)&&!known.has(ref)));
+  if(!uploads.size)return;
+  const secret=await artSecret(roomName);
+  for(const ref of uploads){
+    const data=await loadArt(ref);
+    const payload=await cipher(secret,ref,data);
+    await accountCall('cover',{room:roomName,ref:await digest(secret+ref),payload},identity);
+  }
+}
+function hydrateImages(){
+  for(const img of document.querySelectorAll('.jacket img[data-art]')){
+    if(img.hasAttribute('src'))continue;
+    loadArt(img.dataset.art).then(data=>{if(img.isConnected)img.src=data}).catch(()=>{img.parentElement.title='Portada sin conexión. Se muestra la ilustración.'});
+  }
+}
+window.addEventListener('online',hydrateImages);
+window.addEventListener('hashchange',()=>{if(/^#vincular=[a-f0-9.]+$/.test(location.hash))location.reload()});
+function setupUpload(form,select){
+  const input=$('#manualFile'),panel=$('#cropTools'),canvas=$('#cropCanvas');
+  const mode=$('#cropMode'),zoom=$('#cropZoom'),panX=$('#cropX'),panY=$('#cropY');
+  const ctx=canvas.getContext('2d',{alpha:false});
+  const message=$('#uploadInfo'),saveButton=dialog.querySelector('[type=submit]');
+  let source,revision=0;
+  async function paint(){
+    if(!source)return;
+    const step=++revision;
+    const w=canvas.width,h=canvas.height;
+    const fit=mode.value==='fit';
+    const scale=(fit?Math.min:Math.max)(w/source.width,h/source.height)*(Number(zoom.value)/100);
+    const dw=scale*source.width,dh=scale*source.height;
+    ctx.fillStyle='#291e1a';ctx.fillRect(0,0,w,h);
+    ctx.imageSmoothingQuality='high';
+    ctx.drawImage(source,(w-dw)*Number(panX.value)/100,(h-dh)*Number(panY.value)/100,dw,dh);
+    saveButton.disabled=true;
+    try{
+      let data=canvas.toDataURL('image/webp',.84);
+      if(!isRaster(data))data=canvas.toDataURL('image/jpeg',.65);
+      if(!isRaster(data))data=canvas.toDataURL('image/jpeg',.42);
+      if(!isRaster(data))throw Error();
+      const ref='art:'+await digest(data);
+      if(step!==revision)return;
+      if(!canvas.isConnected)return;
+      await artRecord(ref,data);
+      if(step!==revision||!canvas.isConnected)return;
+      select(ref);
+      message.textContent='Portada ajustada · '+Math.ceil(data.length*.75/1024)+' KB';
+    }catch{message.textContent='No se pudo guardar la imagen en este navegador.'}
+    finally{if(step===revision)saveButton.disabled=false}
+  }
+  input.onchange=async()=>{
+    const file=input.files[0];input.value='';
+    if(!file)return;
+    if(file.size>15*1024*1024||!['image/png','image/jpeg','image/webp'].includes(file.type)){
+      message.textContent='Elige un JPG, PNG o WebP de hasta 15 MB.';return;
+    }
+    const step=++revision;
+    saveButton.disabled=true;
+    const objectURL=URL.createObjectURL(file);
+    try{
+      const image=new Image();image.src=objectURL;await image.decode();
+      if(step!==revision||!canvas.isConnected)return;
+      source=image;zoom.value=100;panX.value=panY.value=50;
+      panel.hidden=false;mode.value='fill';
+      await paint();
+    }catch{message.textContent='No se ha podido abrir la imagen.'}
+    finally{URL.revokeObjectURL(objectURL);if(step===revision)saveButton.disabled=false}
+  };
+  $('#uploadButton').onclick=()=>input.click();
+  mode.onchange=()=>{zoom.value=100;panX.value=panY.value=50;paint()};
+  let adjustment;
+  for(const control of [zoom,panX,panY])control.oninput=()=>{
+    clearTimeout(adjustment);revision++;saveButton.disabled=true;
+    adjustment=setTimeout(paint,90);
+  };
+  $('#resetCrop').onclick=()=>{mode.value='fill';mode.onchange()};
+  return ()=>{revision++;source=null;panel.hidden=true;saveButton.disabled=false;message.textContent=''};
+}
+function coverURL(value){
+  if(isArt(value))return value;
+  if(typeof value!=='string'||value.length>1200)return '';
+  try{
+    const u=new URL(value);
+    if(u.protocol!=='https:'||u.port||u.username||u.password)return '';
+    if(!/^(?:imagessl\d*\.casadellibro\.com|(?:m|images)\.media-amazon\.com|images-(?:na|eu)\.ssl-images-amazon\.com|proassetspdlcom\.cdnstatics2\.com|cdn\.agapea\.com|(?:www\.|static\.)?planetadelibros\.com|(?:images|static)\.casa?dellibro\.com|(?:static|images)\.buscalibre\.com|(?:static|images)\.buscalibre\.es|static\.fnac-static\.com|multimedia\.fnac\.com|static\.cegal\.es)$/.test(u.hostname))return '';
+    if(/\/logos?\/|\.svg$/i.test(u.pathname))return '';
+    return u.href;
+  }catch{return ''}
+}
+function verifyCover(url,signal){
+  if(isArt(url)||!coverURL(url)||signal.aborted)return Promise.resolve('');
+  return new Promise(resolve=>{
+    const preview=new Image();
+    const done=value=>{
+      clearTimeout(timer);
+      signal.removeEventListener('abort',cancel);
+      preview.onload=preview.onerror=null;
+      resolve(value);
+    };
+    const cancel=()=>done('');
+    const timer=setTimeout(cancel,4000);
+    signal.addEventListener('abort',cancel,{once:true});
+    preview.referrerPolicy='no-referrer';
+    preview.onload=()=>done(preview.naturalWidth>=40&&preview.naturalHeight>=55?url:'');
+    preview.onerror=cancel;
+    preview.src=url;
+  });
+}
+function displayCover(book){
+  const url=book.realCover&&coverURL(book.coverUrl);
+  return url?`<span class="jacket">${cover(book)}<img ${isArt(url)?'data-art':'src'}="${esc(url)}" alt="" referrerpolicy="no-referrer" loading="lazy"></span>`:cover(book);
+}
+// Si la tienda retira la imagen, queda visible la ilustración del códice.
+document.addEventListener('load',event=>{
+  const img=event.target;
+  if(img instanceof HTMLImageElement&&img.matches('.jacket img')&&img.naturalWidth>=40&&img.naturalHeight>=55)img.classList.add('loaded');
+},true);
 function setupBookExtras(b,form){
   const newName=form.newGroup,block=form.categoryId;
+let manuallyChosen=false;
+  const pickReal=$('#pickReal'),pickArt=$('#pickArt'),preview=$('#realPreview');
+  function updateChoice(){
+    const available=!!form.coverUrl.value;
+    const real=available&&form.realCover.value==='1';
+    const name=coverNames[Number(form.coverId.value)];
+    preview.hidden=!available;
+    $('#forgetCover').hidden=!available;
+    pickReal.setAttribute('aria-pressed',String(real));
+    pickArt.setAttribute('aria-pressed',String(!real));
+    $('#coverName').textContent=real?'Real':name;
+    if(real&&isArt(form.coverUrl.value))$('#coverName').textContent='Mi portada';
+    if(!available)return;
+    const img=pickReal.querySelector('img');
+    pickReal.querySelector('span').textContent=isArt(form.coverUrl.value)?'Mi portada':'Portada real';
+    if(isArt(form.coverUrl.value)){
+      const ref=form.coverUrl.value;
+      loadArt(ref).then(data=>{
+        if(img.isConnected&&form.coverUrl.value===ref)img.src=data;
+      }).catch(()=>{if(img.isConnected)$('#coverStatus').textContent='No se pudo cargar la portada guardada.'});
+    }else if(img.getAttribute('src')!==form.coverUrl.value){
+      img.onerror=()=>{
+        if(!img.isConnected||img.getAttribute('src')!==form.coverUrl.value)return;
+        $('#coverStatus').textContent='La imagen no está disponible. Se mostrará la ilustración de reserva.';
+      };
+      img.src=form.coverUrl.value;
+    }
+    pickArt.innerHTML=cover({categoryId:block.value,code:form.code.value,coverId:Number(form.coverId.value)})+'<span>Ilustrada<br>'+esc(name)+'</span>';
+  }
+  pickReal.onclick=()=>{manuallyChosen=true;form.realCover.value='1';updateChoice();refreshCovers()};
+  pickArt.onclick=()=>{
+    manuallyChosen=true;form.realCover.value='0';updateChoice();refreshCovers();
+    $('.chooseCover').open=true;
+  };
+  function resetPreview(){
+    form.coverUrl.value='';
+    form.realCover.value='0';
+    $('#coverStatus').textContent='';
+    updateChoice();
+    refreshCovers();
+  }
   function refreshCovers(){
+    updateChoice();
     const selected=Number(form.coverId.value);
-    $('#coverChoice').innerHTML=coverNames.map((name,i)=>`<button type="button" title="${name}" aria-label="${name}" aria-pressed="${selected===i}" data-cover="${i}">${cover({categoryId:block.value,code:form.code.value,coverId:i})}<span>${name}</span></button>`).join('');
+    $('#coverChoice').innerHTML=coverNames.map((name,i)=>`<button type="button" title="${name}" aria-label="${name}" aria-pressed="${selected===i&&form.realCover.value!=='1'}" data-cover="${i}">${cover({categoryId:block.value,code:form.code.value,coverId:i})}<span>${name}</span></button>`).join('');
   }
   $('#coverChoice').onclick=e=>{
     const option=e.target.closest('[data-cover]');
     if(!option)return;
-    form.coverId.value=option.dataset.cover;
-    $('#coverChoice [aria-pressed=true]').setAttribute('aria-pressed','false');
+    manuallyChosen=true;form.realCover.value='0';form.coverId.value=option.dataset.cover;updateChoice();
+    $('#coverChoice [aria-pressed=true]')?.setAttribute('aria-pressed','false');
     option.setAttribute('aria-pressed','true');
     $('#coverName').textContent=coverNames[Number(form.coverId.value)];
   };
@@ -1055,8 +1291,17 @@ function setupBookExtras(b,form){
     link.setCustomValidity('');
     notice.textContent='';
   }
+  const cancelUpload=setupUpload(form,ref=>{
+    changed();
+    form.coverUrl.value=ref;form.realCover.value='1';manuallyChosen=true;
+    refreshCovers();
+  });
+  $('#forgetCover').onclick=()=>{
+    changed();cancelUpload();resetPreview();manuallyChosen=false;
+  };
   link.oninput=()=>{
     changed();
+    if(!isArt(form.coverUrl.value))resetPreview();
     for(const [key,value] of filled){
       if(form[key].value===value)form[key].value='';
     }
@@ -1077,7 +1322,7 @@ function setupBookExtras(b,form){
     }
     const controller=new AbortController();
     pending=controller;
-    const timer=setTimeout(()=>controller.abort(),14000);
+    const timer=setTimeout(()=>controller.abort(),23000);
     notice.textContent='Consultando '+shops[domain]+'…';
     load.disabled=true;
     const originalPrice=form.price.value;
@@ -1095,10 +1340,21 @@ function setupBookExtras(b,form){
       if(data.price!=null&&form.price.value===originalPrice){
         form.price.value=data.price;filled.set('price',form.price.value);
       }
-      notice.textContent='Revisa la ficha antes de guardar. '+(data.price==null?'Precio no disponible.':'Precio consultado hoy. Puede cambiar.');
+      const image=await verifyCover(data.cover,controller.signal)||await verifyCover(data.alternate,controller.signal);
+      if(!link.isConnected||pending!==controller||controller.signal.aborted)return;
+      if(image&&!isArt(form.coverUrl.value)){
+        cancelUpload();
+        form.coverUrl.value=image;
+        if(!manuallyChosen&&!b.id)form.realCover.value='1';
+        refreshCovers();
+      }
+      notice.textContent='Revisa la ficha antes de guardar. '+(data.viaISBN?'Datos por ISBN. ':'')+
+        (data.price==null?'Precio no disponible.':'Precio consultado hoy. Puede cambiar.')+
+        (image?'':' No se encontró una portada disponible.');
     }catch{
       if(pending===controller)notice.textContent='No se pudo leer esta ficha. Puedes guardar el enlace y completar los datos a mano.';
     }finally{
+      if(pending===controller&&controller.signal.aborted)notice.textContent='Consulta agotada. Revisa los datos o vuelve a intentarlo.';
       clearTimeout(timer);
       if(pending===controller)load.disabled=false;
     }
@@ -1173,6 +1429,24 @@ function schedule(delay=250){
   clearTimeout(timeout);
   timeout=setTimeout(sync,delay);
 }
+function battleName(data,other=false){
+  const alias=other?data.peerName:data.battleName;
+  return typeof alias==='string'&&alias.trim()?alias.slice(0,40):'Hermano '+(other!==guest?'II':'I');
+}
+function renameBrother(){
+  modal('Nombre de batalla',`<p>Tu compañero verá este nombre. No cambia tu usuario ni tu plaza de Hermano ${guest?'II':'I'}.</p>
+    <label>Nombre<input autofocus name="alias" maxlength="40" value="${esc(state.battleName||'')}" placeholder="Ej. Magos Ferran Voss"></label>
+    <button type="button" id="rollName">✦ Generar nombre</button>`,'Guardar',d=>{
+    const alias=d.alias.trim();
+    if(alias!==state.battleName){state.battleName=alias;state.namePending=true}
+  });
+  const choose=items=>items[Math.floor(Math.random()*items.length)];
+  $('#rollName').onclick=()=>{
+    const field=dialog.querySelector('[name=alias]');
+    field.value=[choose(['Magos','Frater','Lexicanum','Inquisidor','Dominus','Adeptus','Prior','Custodio']),choose(['Kaelos','Varkan','Octavian','Aurex','Tiber','Severan','Icarion','Valerius']),choose(['Voss','Ferrum','Dravik','Kord','Nox','de las Chorreras','Thane','Rex'])].join(' ');
+    field.focus();
+  };
+}
 function peerStatus(b){
   const peer=state.peer?.find(x=>x.id===b.id);
   return labels[peer?.status]||labels.pendiente;
@@ -1210,6 +1484,7 @@ function valid(d){
   return unique(d?.categories) && d.categories.length && unique(d.books) &&
     d.categories.every(c=>str(c.name)) && d.books.every(b=>
       d.categories.some(c=>c.id===b.categoryId) && str(b.title) && str(b.code) &&
+      (!b.coverUrl||!!coverURL(b.coverUrl))&&(b.realCover==null||typeof b.realCover==='boolean')&&
       (b.coverId==null||Number.isInteger(b.coverId)&&b.coverId>=0&&b.coverId<coverNames.length) &&
       (b.price==null||Number.isFinite(b.price)&&b.price>=0&&b.price<100000) &&
       (!b.shopUrl||typeof b.shopUrl==='string'&&bookURL(b.shopUrl)) &&
@@ -1272,8 +1547,8 @@ function summary(){
 function row(b,i,n){
   const next={pendiente:'leyendo',leyendo:'leido',leido:'pendiente'}[b.status];
   return `<article data-id="${esc(b.id)}">
-    <button class="info" data-action="edit">${cover(b)}<span><small>${esc(b.code)}${b.pages?' · '+b.pages+' págs.':''}</small>
-    <strong>${esc(b.title)}</strong>${esc(b.author)} ${order?`<span class="peer">Hermano ${guest?"I":"II"} · ${esc(peerStatus(b))}</span>`: ""} ${b.stockAlert?'<em>⚠ Alerta de stock</em>':''}
+    <button class="info" data-action="edit">${displayCover(b)}<span><small>${esc(b.code)}${b.pages?' · '+b.pages+' págs.':''}</small>
+    <strong>${esc(b.title)}</strong>${esc(b.author)} ${order?`<span class="peer">${esc(battleName(state,true))} · ${esc(peerStatus(b))}</span>`: ""} ${b.stockAlert?'<em>⚠ Alerta de stock</em>':''}
     ${b.rating?' <span class="stars">'+ '★'.repeat(b.rating)+'</span>':''}</span></button>
     <button class="own ${b.owned?'yes':''}" data-action="own" aria-pressed="${b.owned}">${icon(b.owned?'books':'cart')}${b.owned?'En estantería':'Por comprar'}</button>
     <button class="status ${b.status}" data-action="status" title="Marcar como ${labels[next]}"><span class="seal">${icon(b.status==='leido'?'check':b.status==='leyendo'?'book':'flag')}</span><span>${labels[b.status]}${b.finishedDate?'<small>'+b.finishedDate.split('-').reverse().join('/')+'</small>':''}</span></button>
@@ -1318,7 +1593,7 @@ function render(){
   if(order){
     const count=fn=>state.books.filter(fn).length+' / '+state.books.length;
     $('#pact').hidden=false;
-    $('#pact').innerHTML='<span>Hermano '+(guest?'II':'I')+' · Tú · '+count(b=>b.status==='leido')+'</span><span>Hermano '+(guest?'I':'II')+' · '+count(b=>peerStatus(b)==='Leído')+'</span>';
+    $('#pact').innerHTML='<button data-action="alias" title="Cambiar nombre de batalla">'+esc(battleName(state))+' · Tú · '+count(b=>b.status==='leido')+icon('edit')+'</button><span>'+esc(battleName(state,true))+' · '+count(b=>peerStatus(b)==='Leído')+'</span>';
   }
   document.documentElement.classList.toggle('night',state.night);
   updateThemeButton();
@@ -1339,6 +1614,7 @@ function render(){
       ${button('rename','edit','Renombrar bloque')}${!books.length&&state.categories.length>1?button('drop','delete','Eliminar bloque vacío'):''}</div>
       ${closed?'':`<div class="rows">${shown.map(b=>row(b,books.indexOf(b),books.length)).join('')||'<button data-action="add">+ Añadir libro a este bloque</button>'}</div>`}</section>`;
   }).join('')||'<p>Sin coincidencias. <button data-action="clear">Limpiar búsqueda y filtros</button></p>';
+  hydrateImages();
 }
 // Las claves de lectura nunca se envían al servidor.
 async function cipher(secret,slot,value,read=false){
@@ -1426,12 +1702,13 @@ async function readOrder(remote,secret){
   const slot=guest?'b':'a',other=guest?'a':'b';
   const personal=remote[slot]?await cipher(secret,slot,remote[slot],true):null;
   const mine=personal?await cipher(identity,'details',personal.details,true):[];
-  const peer=remote[other]?(await cipher(secret,other,remote[other],true)).progress:[];
+  const companion=remote[other]?await cipher(secret,other,remote[other],true):null;
+  const peer=companion?.progress||[];
   cloud.books=cloud.books.map(b=>{
     const p=mine.find(x=>x.id===b.id)||emptyProgress;
     return {...b,...Object.fromEntries(personalFields.map(f=>[f,p[f]]))};
   });
-  return {...cloud,peer};
+  return {...cloud,peer,battleName:personal?.alias||'',peerName:companion?.alias||''};
 }
 async function sync(choice){
   if(!identity)return;
@@ -1442,17 +1719,20 @@ async function sync(choice){
     if(localStorage.getItem(identityKey)!==identity||lastSaved!==localStorage.getItem(key))throw Error('stale');
     const before=lastSaved,local=shelfOf(state);
     const base=state.base||shelfOf(fresh());
-    const changed=!same(local,base);
+    const changed=state.namePending||!same(local,base);
     const remote=await request(identity,roomName,choice?null:state.rev);
     let version=remote.rev;
     if(!('shelf' in remote)&&!changed){signal('Sincronizado');return}
     const secret=order?(guest?identity.slice(65):await digest('room:'+identity)):identity;
     const slot=guest?'b':'a';
     let cloud=base,peer=state.peer||[];
+    let alias=state.battleName||'',peerName=state.peerName||'';
     if(remote.shelf){
       if(order){
         const result=await readOrder(remote,secret);
         peer=result.peer;
+        peerName=result.peerName;
+        if(!state.namePending)alias=result.battleName;
         cloud=shelfOf(result);
       }else cloud=await cipher(secret,roomName,remote.shelf,true);
       if(!valid(cloud))throw Error('invalid');
@@ -1466,11 +1746,12 @@ async function sync(choice){
       return;
     }
     conflict=null;
-    if(!same(merged,cloud)||(!version&&!order)){
+    if(state.namePending||!same(merged,cloud)||(!version&&!order)){
+      await uploadArt(merged,cloud);
       const parts=order?splitOrder(merged):{shelf:merged};
       const payload={rev:version,shelf:await cipher(secret,roomName,parts.shelf)};
       if(order)payload.mine=await cipher(secret,slot,{
-        progress:parts.mine.map(({id,status})=>({id,status})),
+        alias,progress:parts.mine.map(({id,status})=>({id,status})),
         details:await cipher(identity,'details',parts.mine)
       });
       if(localStorage.getItem(key)!==before||localStorage.getItem(identityKey)!==identity)throw Error('stale');
@@ -1479,8 +1760,8 @@ async function sync(choice){
     }
     if(before!==lastSaved||dialog.open){queued=true;return}
     if(localStorage.getItem(key)!==before||localStorage.getItem(identityKey)!==identity)throw Error('stale');
-    const update=!same(local,merged)||!same(peer,state.peer||[]);
-    const next={...state,...merged,base:structuredClone(merged),rev:version,peer};
+    const update=!same(local,merged)||!same(peer,state.peer||[])||alias!==state.battleName||peerName!==state.peerName;
+    const next={...state,...merged,base:structuredClone(merged),rev:version,peer,battleName:alias,peerName,namePending:false};
     const raw=JSON.stringify(next);
     localStorage.setItem(key,raw);lastSaved=raw;state=next;
     if(update)render();
@@ -1503,23 +1784,136 @@ async function invite(){
   modal('Invitar al segundo hermano','<p>Comparte este enlace solo con tu compañero. Permite editar la lista común y el progreso del segundo hermano. Conserva tu biblioteca personal en privado.</p><label>Enlace privado<input readonly id="invitation"></label><button type="button" class="primary" data-action="copyInvite">Copiar enlace</button>');
   $('#invitation').value=url;
 }
+// El navegador deriva dos claves independientes y solo envía la prueba y la credencial cifrada.
+async function accountCall(action,body,secret){
+  const headers={'Content-Type':'application/json'};
+  if(secret)headers.Authorization='Bearer '+await digest('auth:'+secret.slice(0,64));
+  const result=await fetch('https://archivum-acceso.michinavaja.workers.dev/'+action,{
+    method:'POST',headers,body:JSON.stringify(body),referrerPolicy:'no-referrer',signal:AbortSignal.timeout(14000)
+  });
+  if(!result.ok)throw Error(String(result.status));
+  return result.json();
+}
+async function accountKeys(password,salt){
+  const input=await crypto.subtle.importKey('raw',encode(password),'PBKDF2',false,['deriveBits']);
+  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:encode(salt),iterations:600000},input,256);
+  const root=Array.from(new Uint8Array(bits),b=>b.toString(16).padStart(2,'0')).join('');
+  return {proof:await digest('proof:'+root),lock:await digest('vault:'+root)};
+}
+function hasLocalEdits(){
+  const raw=localStorage.getItem('archivum.v1');
+  return raw&&!same(shelfOf(JSON.parse(raw)),{categories:DEFAULT_CATEGORIES,books:DEFAULT_BOOKS});
+}
+function accountDialog(){
+  const create=!!identity;
+  if(location.protocol!=='https:'&&location.hostname!=='localhost'){
+    modal('Acceso en línea','<p>Abre <a href="https://jcazorla90.github.io/archivum-librorum/">Archivum Librorum</a> para gestionar el acceso.</p>');return;
+  }
+  modal(create?'Configurar acceso':'Iniciar sesión',`<div class="credentials">
+    <p>${create?'Crea o reemplaza el acceso de tu perfil. Los demás dispositivos vinculados seguirán conectados. Conserva tu enlace privado para recuperar el acceso.':'Usa el acceso creado desde un dispositivo vinculado. Si es tu primera vez, abre tu enlace privado o la invitación.'}</p>
+    <label>Usuario<input name="username" autocomplete="username" required autofocus maxlength="40" minlength="3" autocapitalize="off" spellcheck="false"></label>
+    <label>Contraseña<input name="password" type="password" autocomplete="${create?'new':'current'}-password" required minlength="12" maxlength="160" placeholder="Mínimo 12 caracteres"></label>
+    ${create?'<label>Repetir contraseña<input name="repeat" type="password" autocomplete="new-password" required maxlength="160"></label>':''}
+    ${!create&&hasLocalEdits()?'<label><input type="checkbox" name="includeLocal"> Combinar las lecturas locales con mi biblioteca al entrar como Hermano I</label>':''}
+    <p id="accountStatus" role="status"></p></div>`,create?'Guardar acceso':'Entrar',data=>{
+    const button=dialog.querySelector('[type=submit]'),status=$('#accountStatus');
+    const username=data.username.normalize('NFKC').trim().toLowerCase();
+    if(!/^[\p{L}\p{N}_.-]{3,40}$/u.test(username)){status.textContent='Usa letras, números, punto, guion o guion bajo, sin espacios.';return false}
+    if(create&&data.password!==data.repeat){status.textContent='Las contraseñas no coinciden.';return false}
+    if(!data.password.trim()){status.textContent='Escribe una contraseña.';return false}
+    button.disabled=true;
+    status.textContent=create?'Protegiendo el acceso…':'Comprobando acceso…';
+    const current=()=>dialog.open&&button.isConnected&&identity===localStorage.getItem(identityKey);
+    (async()=>{
+      const user=await digest('archivum:user:'+username);
+      const salt=create?await digest(crypto.randomUUID()):(await accountCall('salt',{username:user})).salt;
+      const {proof,lock}=await accountKeys(data.password,salt);
+      if(!current())return;
+      if(create){
+        const vault=await cipher(lock,'identity',identity);
+        await accountCall('register',{username:user,salt,proof,vault},identity);
+        if(current()){dialog.close();toast('Acceso guardado. Ya puedes entrar con usuario y contraseña.')}
+      }else{
+        const result=await accountCall('login',{username:user,proof});
+        const credential=await cipher(lock,'identity',result.vault,true);
+        const second=credential.length===129;
+        if(!/^[a-f0-9]{64}(?:\.[a-f0-9]{64})?$/.test(credential))throw Error('401');
+        await request(credential,second?'order':'private',null);
+        if(!current())return;
+        if(!second&&hasLocalEdits()&&!data.includeLocal){
+          status.textContent='Hay lecturas locales. Autoriza su combinación antes de continuar.';button.disabled=false;return;
+        }
+        localStorage.setItem(identityKey,credential);
+        location.replace(location.pathname+(second?'?cofradia':'?biblioteca'));
+      }
+    })().catch(error=>{
+      if(!button.isConnected)return;
+      button.disabled=false;
+      status.textContent=error.message==='409'?'Este nombre está ocupado. Prueba otro.':
+        error.message==='401'?'Usuario o contraseña incorrectos. Tras varios intentos espera cinco minutos.':
+        'No se pudo completar la operación. Comprueba la conexión y vuelve a intentarlo.';
+    });
+    return false;
+  });
+}
+function signOut(){
+  const keys=guest?['archivum.cofradia.b']:['archivum.v1','archivum.cofradia.a'];
+  modal('Cerrar sesión','<p>Se quitarán la vinculación y las copias sincronizadas de este navegador. Para volver necesitarás tu contraseña o el enlace privado.</p><p id="signOutStatus" role="status"></p>','Cerrar sesión',()=>{
+    try{
+      if(running||$('#warning').textContent||identity!==localStorage.getItem(identityKey)||lastSaved!==localStorage.getItem(key))throw Error();
+      for(const k of keys){
+        const cached=JSON.parse(localStorage.getItem(k)||'null');
+        if(!cached)continue;
+        if(cached.namePending||!valid(cached)||!same(shelfOf(cached),cached.base||(k==='archivum.v1'?{books:DEFAULT_BOOKS,categories:DEFAULT_CATEGORIES}:blankOrder())))throw Error();
+      }
+      clearTimeout(timeout);
+      localStorage.removeItem(identityKey);
+      identity=null;
+      for(const k of keys)localStorage.removeItem(k);
+      location.replace(location.pathname);
+    }catch{$('#signOutStatus').textContent='Hay cambios pendientes. Sincroniza las dos listas antes de cerrar sesión.'}
+    return false;
+  });
+}
+let installRequest;
+window.addEventListener('beforeinstallprompt',event=>{
+  event.preventDefault();installRequest=event;
+});
+async function installApp(){
+  if(installRequest){
+    dialog.close();
+    const event=installRequest;installRequest=null;
+    await event.prompt();return;
+  }
+  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  modal('Instalar Archivum',standalone?'<p>Ya estás usando la aplicación instalada.</p>':'<p>En iPhone o iPad, abre la web en Safari y elige Compartir → Añadir a pantalla de inicio.</p><p>En Android o PC, abre el menú del navegador y busca Instalar aplicación o Añadir a pantalla de inicio. Si no aparece, prueba en Chrome o Edge.</p>');
+}
+if((location.protocol==='https:'||location.hostname==='localhost')&&'serviceWorker' in navigator){
+  navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).catch(()=>toast('No se pudo activar el modo sin conexión.'));
+}
 function initSync(){
   const candidate=location.hash.slice(1).match(/^vincular=([a-f0-9]{64}(?:\.[a-f0-9]{64})?)$/)?.[1];
   if(candidate){
     history.replaceState(null,'',location.pathname+location.search);
-    if(identity&&identity!==candidate){
-      modal('Otro hermano vinculado','<p>Abre el enlace en un perfil de navegador distinto para separar los accesos.</p>');
-    }else if(!identity){
+    const recover=guest&&candidate.length===64;
+    if(identity&&identity!==candidate&&!recover){
+      modal('Otro hermano vinculado','<p>Cierra la sesión en Archivo y abre de nuevo el enlace, o usa otro perfil del navegador.</p>');
+    }else if(!identity||recover){
       const second=candidate.length>64;
-      modal(second?'Cofradía de los Chorreras':'Vincular biblioteca',second?
+      modal(recover?'Recuperar Hermano I':second?'Cofradía de los Chorreras':'Vincular biblioteca',recover?
+        '<p>Se cerrará la sesión del Hermano II en este navegador. La biblioteca y las lecturas sincronizadas se conservan.</p>':second?
         '<p>Accederás como hermano II. Tu biblioteca personal se quedará en este navegador. Solo se compartirá la lista de la Cofradía y vuestro avance.</p>':
         '<p>Se sincronizarán tus libros y notas cifrados con tus dispositivos. La Cofradía tendrá una lista aparte. Usa este enlace solo en dispositivos propios.</p>',
         'Vincular',()=>{
           const button=dialog.querySelector('[type=submit]');
           button.disabled=true;button.textContent='Comprobando…';
-          request(candidate,'order',null).then(()=>{
+          request(candidate,second?'order':'private',null).then(()=>{
             if(!dialog.open||!button.isConnected)return;
+            if(recover&&(running||$('#warning').textContent||identity!==localStorage.getItem(identityKey)||lastSaved!==localStorage.getItem(key)||state.namePending||!same(shelfOf(state),state.base||blankOrder()))){
+              button.disabled=false;button.textContent='Sincroniza primero el Hermano II';return;
+            }
             localStorage.setItem(identityKey,candidate);
+            if(recover)localStorage.removeItem('archivum.cofradia.b');
             location.replace(location.pathname+(second?'?cofradia':'?biblioteca'));
           }).catch(()=>{button.disabled=false;button.textContent='Reintentar';$('#heading').textContent='No se pudo vincular'});
           return false;
@@ -1553,7 +1947,7 @@ function initSync(){
     if(!running)await sync();
     while(running)await new Promise(r=>setTimeout(r,80));
     if(conflict!=null||dialog.open)return;
-    if(!same(shelfOf(state),state.base||shelfOf(fresh()))){
+    if(state.namePending||!same(shelfOf(state),state.base||shelfOf(fresh()))){
       modal('Cambios locales','<p>Hay cambios pendientes de sincronización. Vuelve a esta lista con conexión para enviarlos.</p>','Continuar',()=>{location.href=link.href;return false});
     }else location.href=link.href;
   });
@@ -1577,11 +1971,26 @@ function selectPersonal(){
     toast('Abre primero tu biblioteca para cargar los títulos.');return;
   }
   const options=personal.books.map((b,i)=>'<option value="'+i+'">'+esc(b.title)+' · '+esc(b.author)+'</option>').join('');
-  modal('Proponer lectura','<label>Libro de tu biblioteca<select name="book">'+options+'</select></label><p>Se copiarán solo el título, el autor, la edición y las páginas. Podrás revisar la ficha antes de compartirla.</p>','Revisar ficha',d=>{
-    const {title,author,pages,edition}=personal.books[Number(d.book)];
+  modal('Proponer lectura','<label>Libro de tu biblioteca<select name="book">'+options+'</select></label><p>Se copiarán el título, el autor, la edición, las páginas y la portada. Podrás revisar la ficha antes de compartirla.</p>','Revisar ficha',d=>{
+    const source=personal.books[Number(d.book)];
+    const {title,author,pages,edition}=source;
     editBook();
     const fields=dialog.querySelector('form').elements;
     for(const [k,v] of Object.entries({title,author,pages,edition}))fields[k].value=v??'';
+    fields.coverId.value=source.coverId||0;
+    fields.coverUrl.value=coverURL(source.coverUrl);
+    if(isArt(source.coverUrl)){
+      fields.coverUrl.value='';
+      loadArt(source.coverUrl,'private').then(async data=>{
+        await artRecord(source.coverUrl,data);
+        if(fields.code?.isConnected&&!fields.coverUrl.value){
+          fields.coverUrl.value=source.coverUrl;
+          fields.code.oninput();
+        }
+      }).catch(()=>{if(fields.code?.isConnected)$('#shopResult').textContent='No se pudo copiar la portada.'});
+    }
+    fields.realCover.value=source.realCover?'1':'0';
+    fields.code.oninput();
     return false;
   });
 }
@@ -1625,6 +2034,21 @@ function editBook(old,category){
   modal(old?'Editar libro':'Añadir libro',`${order?"<p>Título, autor, edición, bloque, código, páginas, alerta, notas, enlace, precio y portada se comparten con tu compañero.</p>":""}<div class="fetchBook"><label>Enlace de compra<input type="url" name="shopUrl" value="${esc(b.shopUrl)}" placeholder="Pega la URL de la ficha del libro" maxlength="2048"></label><button type="button" id="getBook">Consultar</button>
 <label>Precio (€)<input type="number" step="0.01" min="0" max="99999.99" name="price" value="${esc(b.price)}" placeholder="Opcional"></label>
 <small id="shopResult" role="status">Consulta automática al pegar una ficha de Casa del Libro, Agapea, Planeta, Buscalibre, Fnac o Amazon España.</small></div>
+<input type="hidden" name="coverUrl" value="${esc(coverURL(b.coverUrl))}"><input type="hidden" name="realCover" value="${b.realCover?'1':'0'}">
+<div class="uploadLine"><button type="button" id="uploadButton">↑ Subir portada</button><input id="manualFile" hidden type="file" accept="image/jpeg,image/png,image/webp"><span id="uploadInfo" role="status">JPG, PNG o WebP · hasta 15 MB</span></div>
+<div id="cropTools" hidden>
+<canvas id="cropCanvas" width="216" height="324" aria-label="Encuadre de la portada"></canvas>
+<div><label>Ajuste<select id="cropMode"><option value="fill">Rellenar</option><option value="fit">Imagen entera</option></select></label>
+<label>Zoom<input id="cropZoom" type="range" min="100" max="300" value="100"></label>
+<label>Horizontal<input id="cropX" type="range" min="0" max="100" value="50"></label>
+<label>Vertical<input id="cropY" type="range" min="0" max="100" value="50"></label>
+<button type="button" id="resetCrop">Centrar y ajustar</button></div></div>
+<div id="realPreview" hidden>
+<button type="button" id="pickReal"><img width="48" height="70" referrerpolicy="no-referrer" alt=""><span>Portada real</span></button>
+<button type="button" id="pickArt"></button>
+<button type="button" id="forgetCover" hidden>Quitar imagen</button><small id="coverStatus" role="status"></small>
+</div>
+<input type="hidden" name="coverId" value="${Number(b.coverId)||0}"><details class="chooseCover"><summary>Portada · <span id="coverName">${coverNames[b.coverId||0]}</span></summary><div id="coverChoice"></div></details>
 <div class="fields">
     ${field('title','Título','required autofocus pattern=".*\\S.*"')}${field('author','Autor')}
     ${select('categoryId','Grupo de lectura',[...state.categories.map(c=>[c.id,c.name]),['','+ Crear nuevo grupo']])}
@@ -1634,7 +2058,7 @@ function editBook(old,category){
     ${field('finishedDate','Fecha de finalización','type="date" max="9999-12-31"')}
     ${select('rating','Valoración',[0,1,2,3,4,5].map(i=>[i,'★'.repeat(i)||'Sin valorar']))}
     ${box('owned','En estantería')}${box('stockAlert','Alerta de stock')}
-<input type="hidden" name="coverId" value="${Number(b.coverId)||0}"><details class="chooseCover"><summary>Portada · <span id="coverName">${coverNames[b.coverId||0]}</span></summary><div id="coverChoice"></div></details>
+
     <label>Notas<textarea name="notes" rows="3">${esc(b.notes)}</textarea></label></div>`,'Guardar',d=>{
     const url=d.shopUrl.trim()?bookURL(d.shopUrl.trim()):null;
     if(d.shopUrl.trim()&&!url){
@@ -1643,6 +2067,8 @@ function editBook(old,category){
     d.shopUrl=url?.href||'';
     d.price=d.price===''?null:Number(d.price);
     d.coverId=Number(d.coverId);
+    d.coverUrl=coverURL(d.coverUrl);
+    d.realCover=!!d.coverUrl&&d.realCover==='1';
     if(!d.categoryId){
       const name=d.newGroup.trim();
       if(!name||state.categories.some(c=>normalize(c.name)===normalize(name))){
@@ -1672,8 +2098,14 @@ function editBook(old,category){
   };
   form.status.onchange();
 }
-function backup(){
-  const url=URL.createObjectURL(new Blob([JSON.stringify({categories:state.categories,books:state.books},null,2)],{type:'application/json'}));
+async function backup(){
+  const data={categories:state.categories,books:state.books,images:{}};
+  try{
+    for(const book of data.books){
+      if(isArt(book.coverUrl))data.images[book.coverUrl]=await loadArt(book.coverUrl);
+    }
+  }catch{modal('Copia incompleta','<p>No se pudo recuperar una portada. Vuelve a intentarlo con conexión.</p>');return}
+  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
   const link=document.createElement('a');
   link.href=url;link.download='archivum-'+today()+'.json';link.click();
   setTimeout(()=>URL.revokeObjectURL(url),2000);
@@ -1694,6 +2126,13 @@ $('#file').onchange=async e=>{
   try{
     const d=JSON.parse(await file.text());
     if(!valid(d))throw Error();
+    for(const book of d.books){
+      const ref=book.coverUrl;
+      if(!isArt(ref))continue;
+      const image=d.images?.[ref];
+      if(!isRaster(image)||'art:'+await digest(image)!==ref)throw Error();
+      await artRecord(ref,image);
+    }
     ask('Importar JSON',`Se reemplazará ${order?"la lista común de ambos hermanos":"el archivo actual"} por ${d.books.length} libros en ${d.categories.length} bloques.`,()=>replaceData(d));
   }catch{modal('Archivo no válido','<p>Revisa las categorías y los libros del JSON. El registro actual se conserva.</p>')}
 };
@@ -1745,7 +2184,11 @@ document.addEventListener('click',e=>{
       else{state.categories.push({id:uid(),name:d.name.trim()});clearFilters();toast('Bloque creado al final del registro')}
     });
     case 'drop':return ask('Eliminar bloque','¿Eliminar «'+c.name+'»?',()=>{state.categories=state.categories.filter(x=>x!==c)});
-    case 'archive':return modal('Archivo',`<div class="menu"><button type="button" data-action="export">Exportar JSON</button>
+    case 'alias':return renameBrother();
+    case 'account':return accountDialog();
+    case 'logout':return signOut();
+    case 'install':return installApp();
+    case 'archive':return modal('Archivo',`<div class="menu"><button type="button" data-action="account">${identity?"Configurar acceso":"Iniciar sesión"}</button><button type="button" data-action="install">Instalar aplicación</button>${order?'<button type="button" data-action="alias">Nombre de batalla</button>':""}${identity?'<button type="button" data-action="logout">Cerrar sesión</button>':""}<button type="button" data-action="export">Exportar JSON</button>
       <button type="button" data-action="import">Importar JSON</button><button type="button" data-action="markdown">Copiar Markdown</button>
       <button type="button" data-action="restore">${order?"Vaciar lista común":"Restaurar archivo base"}</button>
       <button type="button" id="motionSwitch">${$("#escort").hidden?"Mostrar":"Ocultar"} cráneo y escriba</button></div><p>${identity?(order?'La lista y las notas son comunes. Cada hermano lleva su estado, fecha, valoración y estantería.':'Biblioteca privada sincronizada. Las copias JSON no incluyen claves.'):'El progreso se guarda en este navegador. Abre tu enlace privado para vincular dispositivos.'}</p>`);
@@ -1819,8 +2262,8 @@ function brotherReport(data){
   if(!data.books.length)return 'La Cofradía aún no tiene lecturas compartidas.';
   const second=new Map((data.peer||[]).map(b=>[b.id,b.status]));
   const companion=data.books.map(b=>({status:second.get(b.id)||'pendiente'}));
-  const mine=report('Hermano '+(guest?'II':'I')+' (tú)',data.books,data.books);
-  const peer=report('Hermano '+(guest?'I':'II'),data.books,companion);
+  const mine=report(battleName(data)+' (tú)',data.books,data.books);
+  const peer=report(battleName(data,true),data.books,companion);
   const both=data.books.filter((b,i)=>b.status==='leido'&&companion[i].status==='leido').length;
   return [mine,peer,'Completados por ambos · '+both+'/'+data.books.length].join('\n');
 }

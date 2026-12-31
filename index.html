@@ -892,6 +892,12 @@ dialog .chooseCover{margin-bottom:12px}
 @media(max-width:500px){.hearing{gap:10px;align-items:start}.hearing p{font-size:17px}.hearing h3{font-size:17px}#defense button{font-size:16px}}
 @media(prefers-reduced-motion:no-preference){#folio[open]:has(.hearing){animation:summons .4s ease-out}}
 @keyframes summons{from{opacity:0;transform:translateY(-14px) scale(.97)}to{opacity:1;transform:none}}
+#rooms button:not(#sync){border:1px solid var(--line);padding:7px 10px;font-size:15px}
+#rooms [hidden]{display:none}
+#rooms a{text-align:center}
+.credentials{overflow-wrap:anywhere}
+.credentials [data-action=registerAccess]{color:var(--red);text-decoration:underline;text-underline-offset:3px}
+@media(max-width:600px){#rooms #brothers{flex-basis:100%;order:-1}#rooms button:not(#sync){min-height:40px}#rooms #personal{font-size:15px;padding-inline:4px}}
 </style>
 </head>
 <body>
@@ -1989,21 +1995,35 @@ function hasLocalEdits(){
   const raw=localStorage.getItem('archivum.v1');
   return raw&&!same(shelfOf(JSON.parse(raw)),{categories:DEFAULT_CATEGORIES,books:DEFAULT_BOOKS});
 }
+function registerAccess(){
+  if(identity)return accountDialog();
+  modal('Registrar acceso',`<div class="credentials">
+    <p>Si ya tienes la Cofradía en otro dispositivo, abre allí <strong>Archivo → Registrar o cambiar acceso</strong>. Elige correo o usuario y contraseña. Después inicia sesión aquí.</p>
+    <p>¿Primera vez? Pega tu enlace privado o la invitación del Hermano I para vincular este dispositivo y registrar tu acceso.</p>
+    <label>Enlace privado o invitación<input type="password" autocomplete="off" name="link" required maxlength="250"></label>
+    <p id="linkStatus" role="status"></p></div>`,'Continuar',data=>{
+    const code=data.link.trim().match(/^https:\/\/jcazorla90\.github\.io\/archivum-librorum\/#vincular=([a-f0-9]{64}(?:\.[a-f0-9]{64})?)$/i)?.[1];
+    if(!code){$('#linkStatus').textContent='Pega el enlace completo de Archivum.';return false}
+    confirmLink(code.toLowerCase(),true);
+    return false;
+  });
+}
 function accountDialog(){
   const create=!!identity;
   if(location.protocol!=='https:'&&location.hostname!=='localhost'){
     modal('Acceso en línea','<p>Abre <a href="https://jcazorla90.github.io/archivum-librorum/">Archivum Librorum</a> para gestionar el acceso.</p>');return;
   }
-  modal(create?'Configurar acceso':'Iniciar sesión',`<div class="credentials">
-    <p>${create?'Crea o reemplaza el acceso de tu perfil. Los demás dispositivos vinculados seguirán conectados. Conserva tu enlace privado para recuperar el acceso.':'Usa el acceso creado desde un dispositivo vinculado. Si es tu primera vez, abre tu enlace privado o la invitación.'}</p>
-    <label>Usuario<input name="username" autocomplete="username" required autofocus maxlength="40" minlength="3" autocapitalize="off" spellcheck="false"></label>
+  modal(create?'Registrar o cambiar acceso':'Iniciar sesión',`<div class="credentials">
+    <p>${create?'Elige un usuario o correo. Al guardar, se reemplaza el acceso anterior de este perfil. El correo solo sirve de identificador. No enviamos mensajes ni recuperamos contraseñas por correo. Los demás dispositivos vinculados seguirán conectados. Conserva tu enlace privado para recuperar el acceso.':'Usa el acceso creado desde un dispositivo vinculado. Si es tu primera vez, abre tu enlace privado o la invitación.'}</p>
+    <label>Usuario o correo electrónico<input name="username" autocomplete="username" required autofocus maxlength="254" minlength="3" autocapitalize="off" spellcheck="false"></label>
     <label>Contraseña<input name="password" type="password" autocomplete="${create?'new':'current'}-password" required minlength="12" maxlength="160" placeholder="Mínimo 12 caracteres"></label>
     ${create?'<label>Repetir contraseña<input name="repeat" type="password" autocomplete="new-password" required maxlength="160"></label>':''}
     ${!create&&hasLocalEdits()?'<label><input type="checkbox" name="includeLocal"> Combinar las lecturas locales con mi biblioteca al entrar como Hermano I</label>':''}
-    <p id="accountStatus" role="status"></p></div>`,create?'Guardar acceso':'Entrar',data=>{
+    ${create?"":'<button type="button" data-action="registerAccess">Registrarse con enlace o invitación</button>'}<p id="accountStatus" role="status"></p></div>`,create?'Guardar acceso':'Entrar',data=>{
     const button=dialog.querySelector('[type=submit]'),status=$('#accountStatus');
     const username=data.username.normalize('NFKC').trim().toLowerCase();
-    if(!/^[\p{L}\p{N}_.-]{3,40}$/u.test(username)){status.textContent='Usa letras, números, punto, guion o guion bajo, sin espacios.';return false}
+    const email=/^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(username);
+    if(!email&&!/^[\p{L}\p{N}_.-]{3,40}$/u.test(username)){status.textContent='Introduce un correo válido o un usuario de 3 a 40 caracteres sin espacios.';return false}
     if(create&&data.password!==data.repeat){status.textContent='Las contraseñas no coinciden.';return false}
     if(!data.password.trim()){status.textContent='Escribe una contraseña.';return false}
     button.disabled=true;
@@ -2029,13 +2049,13 @@ function accountDialog(){
           status.textContent='Hay lecturas locales. Autoriza su combinación antes de continuar.';button.disabled=false;return;
         }
         localStorage.setItem(identityKey,credential);
-        location.replace(location.pathname+(second?'?cofradia':'?biblioteca'));
+        history.replaceState(null,'',location.pathname+(second||location.search==='?cofradia'?'?cofradia':'?biblioteca'));location.reload();
       }
     })().catch(error=>{
       if(!button.isConnected)return;
       button.disabled=false;
-      status.textContent=error.message==='409'?'Este nombre está ocupado. Prueba otro.':
-        error.message==='401'?'Usuario o contraseña incorrectos. Tras varios intentos espera cinco minutos.':
+      status.textContent=error.message==='409'?'Ese usuario o correo ya está en uso.':
+        error.message==='401'?'Identificador o contraseña incorrectos. Tras varios intentos espera cinco minutos.':
         'No se pudo completar la operación. Comprueba la conexión y vuelve a intentarlo.';
     });
     return false;
@@ -2076,10 +2096,9 @@ async function installApp(){
 if((location.protocol==='https:'||location.hostname==='localhost')&&'serviceWorker' in navigator){
   navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).catch(()=>toast('No se pudo activar el modo sin conexión.'));
 }
-function initSync(){
-  const candidate=location.hash.slice(1).match(/^vincular=([a-f0-9]{64}(?:\.[a-f0-9]{64})?)$/)?.[1];
-  if(candidate){
-    history.replaceState(null,'',location.pathname+location.search);
+function confirmLink(candidate,register){
+
+  history.replaceState(null,'',location.pathname+location.search);
     const recover=guest&&candidate.length===64;
     if(identity&&identity!==candidate&&!recover){
       modal('Otro hermano vinculado','<p>Cierra la sesión en Archivo y abre de nuevo el enlace, o usa otro perfil del navegador.</p>');
@@ -2093,21 +2112,41 @@ function initSync(){
           const button=dialog.querySelector('[type=submit]');
           button.disabled=true;button.textContent='Comprobando…';
           request(candidate,second?'order':'private',null).then(()=>{
-            if(!dialog.open||!button.isConnected)return;
+            if(!dialog.open||!button.isConnected||identity!==localStorage.getItem(identityKey))return;
             if(recover&&(running||$('#warning').textContent||identity!==localStorage.getItem(identityKey)||lastSaved!==localStorage.getItem(key)||state.namePending||!same(shelfOf(state),state.base||blankOrder()))){
               button.disabled=false;button.textContent='Sincroniza primero el Hermano II';return;
             }
             localStorage.setItem(identityKey,candidate);
             if(recover)localStorage.removeItem('archivum.cofradia.b');
-            location.replace(location.pathname+(second?'?cofradia':'?biblioteca'));
+            history.replaceState(null,'',location.pathname+(second||location.search==='?cofradia'?'?cofradia':'?biblioteca')+(register?'#registro':''));location.reload();
           }).catch(()=>{button.disabled=false;button.textContent='Reintentar';$('#heading').textContent='No se pudo vincular'});
           return false;
         });
     }
-  }
-  if(!identity)return;
+}
+function initSync(){
+  const candidate=location.hash.slice(1).match(/^vincular=([a-f0-9]{64}(?:\.[a-f0-9]{64})?)$/)?.[1];
   const bar=$('#rooms');
   bar.hidden=false;
+  if(candidate)confirmLink(candidate,false);
+  if(!identity){
+    $('#invite').remove();
+    $('#sync').hidden=true;
+    bar.insertAdjacentHTML('beforeend','<button type="button" data-action="account">Iniciar sesión</button><button type="button" data-action="registerAccess">Registrarse</button>');
+    $('#brothers').onclick=e=>{
+      e.preventDefault();
+      history.replaceState(null,'','?cofradia');
+      accountDialog();
+    };
+    if(!candidate&&location.search==='?cofradia')accountDialog();
+    window.addEventListener('storage',e=>{if(e.key===identityKey)location.reload()});
+    return;
+  }
+  bar.insertAdjacentHTML('beforeend','<button type="button" data-action="account">Mi acceso</button>');
+  if(location.hash==='#registro'){
+    history.replaceState(null,'',location.pathname+location.search);
+    accountDialog();
+  }
   if(order){
     $('h1').textContent='Cofradía de los Chorreras';
     $('.sub').textContent='Dos hermanos de batalla · Un códice';
@@ -2370,11 +2409,12 @@ document.addEventListener('click',e=>{
     });
     case 'drop':return ask('Eliminar bloque','¿Eliminar «'+c.name+'»?',()=>{state.categories=state.categories.filter(x=>x!==c)});
     case 'alias':return renameBrother();
+    case 'registerAccess':return registerAccess();
     case 'account':return accountDialog();
     case 'logout':return signOut();
     case 'install':return installApp();
     case 'findCovers':return coverFinder();
-    case 'archive':return modal('Archivo',`<div class="menu"><button type="button" data-action="account">${identity?"Configurar acceso":"Iniciar sesión"}</button><button type="button" data-action="install">Instalar aplicación</button>${order?'<button type="button" data-action="alias">Nombre de batalla</button>':""}${identity?'<button type="button" data-action="logout">Cerrar sesión</button>':""}<button type="button" data-action="findCovers">Buscar portadas</button><button type="button" data-action="export">Exportar JSON</button>
+    case 'archive':return modal('Archivo',`<div class="menu"><button type="button" data-action="account">${identity?"Registrar o cambiar acceso":"Iniciar sesión"}</button>${identity?"":'<button type="button" data-action="registerAccess">Registrarse</button>'}<button type="button" data-action="install">Instalar aplicación</button>${order?'<button type="button" data-action="alias">Nombre de batalla</button>':""}${identity?'<button type="button" data-action="logout">Cerrar sesión</button>':""}<button type="button" data-action="findCovers">Buscar portadas</button><button type="button" data-action="export">Exportar JSON</button>
       <button type="button" data-action="import">Importar JSON</button><button type="button" data-action="markdown">Copiar Markdown</button>
       <button type="button" data-action="restore">${order?"Vaciar lista común":"Restaurar archivo base"}</button>
       <button type="button" id="motionSwitch">${$("#escort").hidden?"Mostrar":"Ocultar"} cráneo y escriba</button></div><p>${identity?(order?'La lista y las notas son comunes. Cada hermano lleva su estado, fecha, valoración y estantería.':'Biblioteca privada sincronizada. Las copias JSON no incluyen claves.'):'El progreso se guarda en este navegador. Abre tu enlace privado para vincular dispositivos.'}</p>`);

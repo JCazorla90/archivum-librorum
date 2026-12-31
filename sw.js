@@ -1,4 +1,4 @@
-const version='archivum-shell-v1';
+const version='archivum-shell-v2';
 const root=new URL('./',self.location.href);
 const files=['index.html','app.webmanifest','icon-192.png','icon-512.png','icon-180.png','maskable-512.png'];
 const shell=files.map(name=>new URL(name,root).href);
@@ -23,7 +23,7 @@ self.addEventListener('fetch',event=>{
     const cache=await caches.open(version);
     const key=page?shell[0]:path;
     try{
-      const response=await fetch(request);
+      const response=await fetch(request,page?{cache:'no-cache'}:{});
       if(response.ok&&!response.redirected&&(!page||response.headers.get('content-type')?.includes('text/html'))){
         await cache.put(key,response.clone()).catch(()=>{});
         return response;

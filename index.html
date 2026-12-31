@@ -503,15 +503,74 @@ main{position:relative;z-index:1}
   .status.leido{gap:6px;padding:0}
   .status.leido small{font-size:11px}
 }
+/* Terminal de fósforo del Adeptus */
+#escort canvas{pointer-events:auto;cursor:pointer;touch-action:manipulation}
+#servo{clip-path:ellipse(40% 49% at 45% 50%)}
+#scribe{z-index:2}
+#escort canvas:is(:hover,:focus-visible){filter:drop-shadow(0 0 5px var(--gold));opacity:1!important}
+#servo:focus-visible{clip-path:none}
+main{z-index:auto}
+
+main :where(a,button,input,select,textarea,#search){position:relative;z-index:5}
+main header button{position:absolute}
+#notice:not(:empty),#warning:not(:empty){z-index:8}
+#escort #scribe.subdued:not(:focus-visible){opacity:.13!important}
+#escort #scribe.subdued:focus-visible{z-index:3;opacity:1!important}
+#terminalLine{display:none}
+html.terminal{
+  color-scheme:dark;--paper:#06140e;--ink:#b8facc;--soft:#8bce9e;--gold:#47bc77;
+  --red:#74ffa1;--green:#99efb1;--line:#347454;--wash:#091f16;--shade:#0b261a;
+  --display:var(--mono);
+}
+.terminal body{background:#010a06;font:15px/1.45 var(--mono)}
+.terminal body:after{filter:none;opacity:1;background:repeating-linear-gradient(0deg,#0002 0 1px,transparent 1px 4px);z-index:7}
+.terminal .sheet{outline-color:var(--line);border-color:var(--line);box-shadow:inset 0 0 70px #000b}
+.terminal header>svg,.terminal h1,.terminal .stats strong{color:var(--red);text-shadow:0 0 12px #38ff8566}
+.terminal header>svg{filter:drop-shadow(0 0 6px #49ff8940)}
+.terminal h1{font-size:clamp(23px,3.8vw,52px);letter-spacing:.045em}
+.terminal header button,.terminal .extra,.terminal .sub,.terminal button,.terminal h2{font-family:var(--mono)}
+.terminal .sub{display:none}
+.terminal #terminalLine{display:block;color:var(--soft);font-size:13px;letter-spacing:.1em;margin-top:8px}
+.terminal #terminalLine:after{content:'';display:inline-block;width:.58em;height:1em;vertical-align:-.1em;background:var(--red);margin-left:.5em;animation:caret 1.3s steps(1) infinite}
+@keyframes caret{50%{opacity:0}}
+.terminal :is(button,input,select,textarea,.tools>*){border-radius:0;accent-color:var(--red)}
+.terminal .stats>div,.terminal .tools>button,.terminal .bottom button,.terminal nav button,.terminal .status,.terminal .own,.terminal .notes,.terminal .extra,.terminal .info,.terminal #rooms a,.terminal #invite{font-size:14px}
+.terminal .info strong,.terminal .chapter button:first-child{font-size:18px}
+.terminal .chapter b,.terminal .scale div,.terminal button.primary,.terminal nav [aria-pressed=true],.terminal .leyendo .seal{background:#77efa0;color:#041a0c;border-color:#76df9b;box-shadow:none}
+.terminal .chapter b{clip-path:none;height:44px;padding:0;margin:0}
+.terminal .chapter{padding-block:5px}
+.terminal .seal{border-radius:50%}
+.terminal .leido .seal{border-radius:0}
+.terminal .scale:before{background:repeating-linear-gradient(90deg,transparent 0 8px,#06140e 8px 10px)}
+.terminal #search .icon{display:none}
+.terminal #search:before{content:'>';color:var(--red)}
+.terminal .info svg{filter:grayscale(1) sepia(1) hue-rotate(86deg)}
+.terminal #escort canvas{filter:grayscale(.85) sepia(.8) hue-rotate(85deg) brightness(1.5) drop-shadow(0 0 3px #4fee9177)}
+.terminal .order h1{font-size:clamp(20px,3.45vw,45px)}
+@media(max-width:700px){
+  .terminal h1{font-size:6.4vw}
+  .terminal .order h1{font-size:5.25vw}
+  .terminal #terminalLine{font-size:clamp(10px,2.7vw,13px);letter-spacing:.03em}
+  .terminal header button,.terminal .stats>div,.terminal .tools>button,.terminal nav button,.terminal .own,.terminal .status{font-size:12px}
+  .terminal .stats>div{letter-spacing:-.05em}
+  .terminal .chapter button:first-child,.terminal .info strong{font-size:16px}
+  .terminal .extra{font-size:12px}
+  .terminal nav button{padding:7px}
+}
+@media(max-width:360px){.terminal header button,.terminal .stats>div{font-size:11px}}
+@media(prefers-reduced-motion:no-preference){
+  .terminal .sheet:before{content:'';position:fixed;inset:0;pointer-events:none;z-index:9;background:#6effa121;animation:boot .45s ease-out both}
+  @keyframes boot{from{transform:scaleY(.005);opacity:1}55%{opacity:.55}to{transform:scaleY(1);opacity:0}}
+}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="fibra"><feTurbulence baseFrequency=".68" numOctaves="4" stitchTiles="stitch"/></filter></svg>
 <div class="sheet">
 <i></i><i></i><i></i><i></i>
-<div id="escort" aria-hidden="true" hidden>
-<canvas id="servo" width="152" height="152"></canvas>
-<canvas id="scribe" width="528" height="496"></canvas>
+<div id="escort" hidden>
+<canvas id="servo" tabindex="0" role="button" aria-pressed="false" aria-label="Servocráneo · Terminal del Adeptus" title="Abrir terminal del Adeptus" width="152" height="152"></canvas>
+<canvas id="scribe" tabindex="0" role="button" aria-pressed="false" aria-label="Escriba · Terminal del Adeptus" title="Abrir terminal del Adeptus" width="528" height="496"></canvas>
 </div>
 <main><div role="alert" id="warning"></div>
 <header>
@@ -548,6 +607,7 @@ main{position:relative;z-index:1}
 
 <h1>Archivum Librorum</h1>
 <div class="sub">Registro de Lecturas · Ordo Lectura</div>
+<div id="terminalLine">TERMINAL DEL ADEPTUS // EN LÍNEA</div>
 </header>
 <div id="rooms" hidden>
   <a id="personal" href="?biblioteca">Mi biblioteca</a>
@@ -819,7 +879,7 @@ function render(){
     $('#pact').innerHTML='<span>Hermano '+(guest?'II':'I')+' · Tú · '+count(b=>b.status==='leido')+'</span><span>Hermano '+(guest?'I':'II')+' · '+count(b=>peerStatus(b)==='Leído')+'</span>';
   }
   document.documentElement.classList.toggle('night',state.night);
-  $('#theme').innerHTML=icon(state.night?'sun':'moon')+(state.night?'Pergamino iluminado':'Cogitador nocturno');
+  updateThemeButton();
   $('#views').innerHTML=button('list','list','Vista Códice',`aria-pressed="${!state.grid}"`)+button('grid','grid','Vista Tarjetas de Folio',`aria-pressed="${state.grid}"`);
   summary();
   $('#filters').innerHTML=choices.map((s,i)=>`<button data-action="filter" data-index="${i}" aria-pressed="${i?filters.has(i):!filters.size}">${i===6?icon('alert'):''}${s}</button>`).join('');
@@ -1180,7 +1240,7 @@ document.addEventListener('click',e=>{
     case 'sync':return conflict!=null?showConflict():sync();
     case 'local':case 'cloud':dialog.close();return sync(a);
     case 'close':return dialog.close();
-    case 'theme':state.night=!state.night;break;
+    case 'theme':if(terminalActive())return switchTerminal();state.night=!state.night;break;
     case 'grid':case 'list':state.grid=a==='grid';break;
     case 'clear':clearFilters();break;
     case 'filter':{
@@ -1238,6 +1298,34 @@ render();
 
 initSync();
 
+// La terminal conserva la vista, el tema y la sesión de lectura.
+function terminalActive(){return document.documentElement.classList.contains('terminal')}
+function updateThemeButton(){
+  $('#theme').innerHTML=terminalActive()?icon('close')+'Salir de terminal':
+    icon(state.night?'sun':'moon')+(state.night?'Pergamino iluminado':'Cogitador nocturno');
+}
+function switchTerminal(){
+  const enabled=document.documentElement.classList.toggle('terminal');
+  for(const canvas of document.querySelectorAll('#escort canvas')){
+    canvas.setAttribute('aria-pressed',String(enabled));
+    canvas.title=enabled?'Volver al códice':'Abrir terminal del Adeptus';
+  }
+  updateThemeButton();
+
+}
+for(const canvas of document.querySelectorAll('#escort canvas')){
+  canvas.addEventListener('click',switchTerminal);
+  canvas.addEventListener('keydown',e=>{
+    if(e.key==='Enter'||e.key===' '){
+      e.preventDefault();
+      if(!e.repeat)switchTerminal();
+    }
+  });
+}
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&terminalActive()&&!dialog.open&&e.target!==$('#query'))switchTerminal();
+});
+
 // Animación local. El atlas contiene la ilustración original de ambos autómatas.
 function startEscort(){
   const layer=$('#escort'), drone=$('#servo'), monk=$('#scribe');
@@ -1245,8 +1333,8 @@ function startEscort(){
   const wide=matchMedia('(min-width:1200px)');
   const source=new Image();
   let active=true,frame=0,last=0,clock=0,ready=false;
-  let aimX=0,aimY=0,lookX=0,lookY=0,pointerX=-500,pointerY=-500,scanUntil=0;
-  let width=0,height=0,size=0,writing=0;
+  let aimX=0,aimY=0,lookX=0,lookY=0,scanUntil=0;
+  let width=0,height=0,size=0,writing=0,flight=1.5;
   const clamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi));
   const pen=monk.getContext('2d'), eye=drone.getContext('2d');
   const atlas=document.createElement('canvas');
@@ -1348,6 +1436,7 @@ function startEscort(){
     }
   }
   function scrollScene(){
+    monk.classList.toggle('subdued',!wide.matches&&scrollY>45);
     if(wide.matches){monk.style.removeProperty('opacity');return}
     const fade=clamp(scrollY/100,0,1);
     monk.style.opacity=String(.97-.84*fade);
@@ -1361,11 +1450,13 @@ function startEscort(){
     lookX+=(aimX-lookX)*ease;lookY+=(aimY-lookY)*ease;
     const boost=now<scanUntil;
     // Órbita continua. Las dos frecuencias desplazan los cruces en cada vuelta.
-    const phase=clock*.32;
+    const held=drone.matches(':focus-visible')||(drone.matches(':hover')&&matchMedia('(hover:hover)').matches);
+    if(!held)flight+=dt;
+    const phase=flight*.32;
     const x=12+(width-size-24)*(.5-.49*Math.cos(phase));
-    const y=15+(height-size-30)*(.5-.47*Math.cos(phase*1.63+.14)) + 7*Math.sin(clock*2.35);
-    const distance=Math.hypot(pointerX-x-size/2,pointerY-y-size/2);
-    const opacity=.1+(wide.matches ? .78 : .61)*clamp((distance-24)/90,0,1);
+    const y=15+(height-size-30)*(.5-.47*Math.cos(phase*1.63+.14)) + 7*Math.sin(flight*2.35);
+
+    const opacity=wide.matches ? .91 : .79;
     const turn=Math.sin(phase);
     drone.style.opacity=String(opacity);
     drone.style.transform='translate3d('+x+'px,'+y+'px,0) scaleX('+(turn<0?-1:1)+')';
@@ -1387,17 +1478,18 @@ function startEscort(){
   }
   function track(e){
     if(!active||reduced.matches)return;
-    pointerX=e.clientX;pointerY=e.clientY;
+    const pointerX=e.clientX,pointerY=e.clientY;
     aimX=clamp(2*pointerX/width-1,-1,1);
     aimY=clamp(2*pointerY/height-1,-1,1);
   }
   window.addEventListener('scroll',scrollScene,{passive:true});
-  document.addEventListener('pointerleave',()=>{pointerX=pointerY=-500;aimX=aimY=0});
+  document.addEventListener('pointerleave',()=>{aimX=aimY=0});
 
   document.addEventListener('pointermove',track,{passive:true});
   document.addEventListener('pointerdown',track,{passive:true});
   document.addEventListener('click',e=>{
     if(e.target.closest('#motionSwitch')){
+      if(active&&terminalActive())switchTerminal();
       active=!active;
       try{localStorage.setItem('archivum.escort',active?'on':'off')}catch{}
       dialog.close();display();return;

@@ -1030,6 +1030,15 @@ body.browsing #rooms a:not(:hover){color:var(--ink);text-decoration:none}
 .synopsis small{display:block;color:var(--green)}
 #folio:has(.synopsis) #heading{font-size:clamp(20px,4vw,27px);overflow-wrap:anywhere}
 @media(max-width:700px){.lexSearch{grid-template-columns:minmax(0,1fr) auto}.lexSearch input{grid-column:1/-1}#stacks{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 8px}#codex button:not(.folioBook),.synopsis button{font-size:15px;padding:8px}#turnPage{gap:5px}#rooms #lexTab{font-size:16px;padding:4px}.folioBook strong{font-size:17px}}
+.communityScore{font:600 13px/1.5 var(--mono);color:var(--red)}
+#bestRated[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.folioBook .place{font:600 14px var(--display);color:var(--red)}
+#opinions{border-top:3px double var(--gold);margin-top:18px;padding-top:12px}
+#opinions h3{margin:0 0 12px;font-size:17px}
+#opinions .lexActions{margin:6px 0}
+.judgment{padding:12px 0;text-align:left;border-top:1px solid var(--gold)}
+.synopsis .judgment p{white-space:pre-wrap;overflow-wrap:anywhere;margin:5px 0;font-size:19px}
+#opinionError:empty{display:none}
 </style>
 </head>
 <body>
@@ -1104,7 +1113,7 @@ body.browsing #rooms a:not(:hover){color:var(--ink);text-decoration:none}
 <section id="codex" hidden aria-labelledby="codexName">
   <div class="dispatch">
     <div><small>BIBLIOTHECA MECHANICUS</small><h2 id="codexName" tabindex="-1">Codex Omnissiah</h2></div>
-    <button id="guideMode" aria-pressed="false">Guías de lectura</button><button id="contribute">Aportar al Codex</button><button id="recommend">Recomendaciones</button><button id="exitCodex">Volver a la lista</button>
+    <button id="bestRated" aria-pressed="false">★ Mejor valorados</button><button id="guideMode" aria-pressed="false">Guías de lectura</button><button id="contribute">Aportar al Codex</button><button id="recommend">Recomendaciones</button><button id="exitCodex">Volver a la lista</button>
   </div>
   <select id="routeName" aria-label="Guía de lectura" hidden></select>
   <div id="lexTools">
@@ -3691,13 +3700,14 @@ function drawRoute(){
   $('#stacks').innerHTML=stages.map(({label,items})=>`<section><h3>${esc(label)}</h3><div class="trail">${items.map(b=>{
     const status=b.inPlan?.status;
     if(status==='leido')read++;
-    return `<button type="button" class="folioBook" data-folio="${codexBooks.indexOf(b)}"><b>${++count}</b>${codexArt(b)}<strong>${esc(b.title)}</strong><small>${chronology?esc(b.blurb.split(' · ')[0])+' · ':''}${status==='leido'?'✓ Leído':status==='leyendo'?'Leyendo':status?'En lista':'Ver ficha'}</small></button>`;
+    return `<button type="button" class="folioBook" data-folio="${codexBooks.indexOf(b)}"><b>${++count}</b>${codexArt(b)}<strong>${esc(b.title)}</strong><small>${chronology?esc(b.blurb.split(' · ')[0])+' · ':''}${status==='leido'?'✓ Leído':status==='leyendo'?'Leyendo':status?'En lista':'Ver ficha'}</small>${scoreLabel(b)}</button>`;
   }).join('')}</div></section>`).join('');
   $('#lexCount').textContent=`${chronology?'Cronología por tomos · Selección de eventos':'Orden sugerido'} · ${read} de ${count} fichas leídas en esta lista`;
   $('#turnPage').hidden=true;
   hydrateImages();
 }
 function showRoutes(open,name){
+  if(open)$('#bestRated').setAttribute('aria-pressed','false');
   $('#routeName').hidden=!open;
   $('#lexTools').hidden=open;
   $('#recommend').hidden=open;
@@ -4030,19 +4040,124 @@ function recommendBook(automatic=false){
   showFolio(item,reason,first.size>1);
   return true;
 }
+const opinionKey=b=>b.publicId?'c:'+b.publicId:b.position?JSON.stringify([b.title,b.author]):'';
+let codexScores=new Map(),scoreState='loading';
+const scoreFor=b=>codexScores.get(opinionKey(b));
+function scoreText(stats){
+  if(!stats?.votes)return 'Sin votos';
+  const mean=stats.mean.toLocaleString('es-ES',{minimumFractionDigits:1,maximumFractionDigits:2});
+  return `★ ${mean}/5 · ${stats.votes} ${stats.votes===1?'voto':'votos'}`;
+}
+function scoreLabel(b){
+  const stats=scoreFor(b);
+  return stats?.votes?`<span class="communityScore">${scoreText(stats)}</span>`:'';
+}
+function publicEntry(entry,own=false){
+  return `<div class="judgment"><strong>${own?'Tu publicación':'Lector del Codex'}</strong>
+    ${entry.rating?`<span class="communityScore" aria-label="${entry.rating} de 5"> ${ '★'.repeat(entry.rating)}</span>`:''}
+    ${entry.review?`<p>${esc(entry.review)}</p>`:''}</div>`;
+}
+function restoreFolioFocus(key){
+  dialog.addEventListener('close',()=>{
+    if(dialog.open||$('#codex').hidden||document.activeElement!==document.body)return;
+    const i=codexBooks.findIndex(b=>opinionKey(b)===key);
+    ($('#stacks [data-folio="'+i+'"]')||$('#codexName')).focus({preventScroll:true});
+  },{once:true});
+}
+async function readOpinions(item,panel,before){
+  if(!identity){
+    panel.innerHTML='<button type="button">Inicia sesión para ver notas y reseñas</button>';
+    panel.firstChild.onclick=()=>accountDialog(false);return;
+  }
+  const key=opinionKey(item);
+  const target=before?panel.querySelector('.moreReviews'):panel;
+  target.textContent='Consultando el archivo…';
+  try{
+    const {mine,items,stats,more}=await guildCall({op:'opinions',book:key,before});
+    if(!target.isConnected||!dialog.open)return;
+    if(!before){
+      const previous=codexScores.get(key);
+      codexScores.set(key,stats);
+      const changed=(previous?.votes||0)!==stats.votes||(stats.votes&&previous?.mean!==stats.mean);
+      if(changed&&!$('#codex').hidden){
+        drawIndexPage();
+        restoreFolioFocus(key);
+      }
+      panel.innerHTML=`<h3>Comunidad · ${scoreText(stats)}</h3>
+        <div class="lexActions"><button type="button" id="shareOpinion">${mine?'Editar publicación':'Compartir nota o reseña'}</button>
+        ${mine?'<button type="button" id="removeOpinion">Retirar publicación</button>':''}</div>
+        ${mine?publicEntry(mine,true):''}
+        <div class="reviews"></div><div class="moreReviews"></div>`;
+      panel.querySelector('#shareOpinion').onclick=()=>opinionEditor(item,mine);
+      if(mine)panel.querySelector('#removeOpinion').onclick=()=>opinionEditor(item,mine,true);
+    }
+    const next=panel.querySelector('.moreReviews');
+    next.replaceChildren();
+    panel.querySelector('.reviews').insertAdjacentHTML('beforeend',items.map(r=>publicEntry(r)).join(''));
+    if(more){
+      next.innerHTML='<button type="button">Más reseñas</button>';
+      next.firstChild.onclick=()=>readOpinions(item,panel,items.at(-1).id);
+    }
+  }catch{
+    target.innerHTML='No se pudieron cargar las opiniones. <button type="button">Reintentar</button>';
+    target.querySelector('button').onclick=()=>readOpinions(item,panel,before);
+  }
+}
+function opinionEditor(item,mine,remove=false){
+  const rating=mine?.rating||0;
+  modal(remove?'Retirar publicación':'Opinión de la comunidad',`<p><strong>${esc(item.title)}</strong></p>
+    ${remove?'<p>Tu voto y tu reseña dejarán de aparecer en el Codex. Conservarás tu lectura privada.</p>':
+    `<p>Los lectores registrados verán solo lo que dejes en este formulario, sin tu nombre. Tu biblioteca privada no cambiará.</p>
+    <label>Nota pública<select name="rating">${[0,1,2,3,4,5].map(n=>`<option value="${n}" ${n===rating?'selected':''}>${n?'★'.repeat(n)+' · '+n+'/5':'Sin compartir nota'}</option>`).join('')}</select></label>
+    ${item.inPlan?.rating?'<button type="button" id="copyRating">Usar mi nota privada · '+esc(item.inPlan.rating)+'/5</button>':''}
+    <label>Reseña pública (opcional)<textarea name="review" rows="5" maxlength="2000" placeholder="Escribe sin revelar el desenlace…">${esc(mine?.review)}</textarea></label>
+    ${item.inPlan?.review?'<button type="button" id="copyReview">Usar mi reseña privada</button>':''}`}
+    <p role="alert" id="opinionError"></p>`,remove?'Retirar del Codex':mine?'Actualizar publicación':'Publicar en el Codex',d=>{
+      const err=$('#opinionError'),submit=dialog.querySelector('[type=submit]');
+      const data={book:opinionKey(item),op:remove?'removeOpinion':'shareOpinion'};
+      if(!remove){
+        data.rating=Number(d.rating)||null;
+        data.review=d.review.trim();
+        if(!data.rating&&!data.review){err.textContent='Elige una nota o escribe una reseña.';return false}
+      }
+      submit.disabled=true;
+      guildCall(data).then(async()=>{
+        toast(remove?'Publicación retirada':'Opinión publicada');
+        await refreshCommunity();
+        if(submit.isConnected&&dialog.open){
+          showFolio(codexBooks.find(b=>opinionKey(b)===data.book)||item);
+          restoreFolioFocus(data.book);
+          $('#opinions')?.scrollIntoView({block:'nearest'});
+        }
+      }).catch(e=>{
+        submit.disabled=false;
+        err.textContent=e.message==='404'?'Esta obra ya no está disponible.':'No se pudo guardar el cambio. Inténtalo de nuevo.';
+      });
+      return false;
+    });
+  const copyRating=$('#copyRating');
+  if(copyRating)copyRating.onclick=()=>{dialog.querySelector('[name=rating]').value=item.inPlan.rating};
+  const copy=$('#copyReview');
+  if(copy)copy.onclick=()=>{
+    const field=dialog.querySelector('textarea');
+    field.value=item.inPlan.review;field.focus();
+  };
+}
 let communityBooks=[],communityRev=0;
 async function refreshCommunity(){
   if(!identity)return;
   const rev=++communityRev;
   try{
-    const {items}=await guildCall({op:'codex'});
+    const {items,scores}=await guildCall({op:'codex'});
     if(rev!==communityRev)return;
+    codexScores=new Map(scores.map(s=>[s.book,s]));
+    scoreState='ready';
     communityBooks=items.map(({id,title,author,blurb,isbn,mine})=>({
       publicId:id,title,author,blurb:blurb||'Aportación de la comunidad.',mine,series:'Archivo de la comunidad',
       code:'COM-'+id,categoryId:'cat-1',realCover:!!isbn,coverUrl:isbn?isbnImage(isbn):''
     }));
     if(!$('#codex').hidden)loadIndex();
-  }catch{toast('No se pudo actualizar el archivo de la comunidad.')}
+  }catch{if(rev!==communityRev)return;scoreState='error';if(!$('#codex').hidden)drawIndexPage();toast('No se pudo actualizar el archivo de la comunidad.')}
 }
 function publicationForm(book={}){
   if(!identity)return accountDialog(true);
@@ -4091,7 +4206,8 @@ function logFolio(item){
   modal(item.title,`<p>${order?'El título y tu estado serán visibles en esta cofradía.':'Se guardará como leído en tu biblioteca privada.'} La nota y la reseña son privadas.</p>
     <label>Fecha de lectura<input type="date" name="finishedDate" max="9999-12-31" value="${esc(b?.status==='leido'?b.finishedDate||'':today())}"></label>
     <label>Nota opcional<select name="rating">${[0,1,2,3,4,5].map(n=>`<option value="${n}" ${n===b?.rating?'selected':''}>${'★'.repeat(n)||'Sin valorar'}</option>`).join('')}</select></label>
-    <label>Reseña privada (opcional)<textarea name="review" rows="4" maxlength="2000">${esc(b?.review)}</textarea></label>`,'Guardar lectura',d=>{
+    <label>Reseña privada (opcional)<textarea name="review" rows="4" maxlength="2000">${esc(b?.review)}</textarea></label>
+    ${identity&&opinionKey(item)?'<label><input type="checkbox" name="previewOpinion"> Revisar una publicación opcional al guardar</label>':''}`,'Guardar lectura',d=>{
       let record=state.books.find(x=>x.id===b?.id)||state.books.find(x=>sameVolume(item,x));
       if(record?.watch){toast('Termina primero la sesión de lectura.');return false}
       if(!record){
@@ -4106,6 +4222,15 @@ function logFolio(item){
       if(undated)record.finishedDate=null;
       record.rating=Number(d.rating);record.review=d.review.trim();
       toast('Lectura registrada');
+      if(d.previewOpinion)setTimeout(()=>{
+        if(dialog.open||$('#warning').textContent)return;
+        const latest=codexBooks.find(b=>opinionKey(b)===opinionKey(item))||{...item,inPlan:record};
+        modal('Revisar publicación','<p id="publicPreview">Consultando tu publicación…</p>');
+        const preview=$('#publicPreview');
+        guildCall({op:'opinions',book:opinionKey(item)}).then(({mine})=>{
+          if(preview.isConnected&&dialog.open)opinionEditor(latest,mine);
+        }).catch(()=>{preview.textContent='Tu lectura sigue en privado. Vuelve a abrir la ficha para compartirla.'});
+      },0);
     });
 }
 function prepareIndex(){
@@ -4155,13 +4280,23 @@ function drawIndexPage(){
     if(query&&!query.split(' ').every(s=>search.includes(s)))return;
     results.push(i);
   });
+  const ranked=$('#bestRated').getAttribute('aria-pressed')==='true';
+  if(ranked){
+    for(let i=results.length-1;i>=0;i--)if(!scoreFor(codexBooks[results[i]])?.votes)results.splice(i,1);
+    results.sort((i,j)=>{
+      const a=scoreFor(codexBooks[i]),b=scoreFor(codexBooks[j]);
+      return b.mean-a.mean||b.votes-a.votes||codexBooks[i].title.localeCompare(codexBooks[j].title,'es');
+    });
+  }
   lexMatches=results;
   const pages=Math.ceil(results.length/leafSize);
   lexPage=Math.max(0,Math.min(lexPage,pages-1));
   $('#lexCount').textContent=results.length?`${results.length} obras · Pulsa una portada para consultar la ficha.`:'Sin coincidencias. Prueba otro título o colección.';
-  $('#stacks').innerHTML=results.slice(lexPage*leafSize,(lexPage+1)*leafSize).map(i=>{
+  if(ranked)$('#lexCount').textContent=results.length?'Mejor valorados · Por nota media y, en caso de empate, por número de votos.':
+    scoreState==='loading'?'Consultando votos…':scoreState==='error'?'No se pudo actualizar el ranking. Vuelve a abrirlo para reintentar.':'Todavía no hay votos para esta selección.';
+  $('#stacks').innerHTML=results.slice(lexPage*leafSize,(lexPage+1)*leafSize).map((i,n)=>{
     const b=codexBooks[i];
-    return `<button type="button" class="folioBook" data-folio="${i}">${codexArt(b)}<strong>${esc(b.title)}</strong><small>${esc(b.author)}</small>${b.inPlan?.status==='leido'?'<small>✓ Leído '+'★'.repeat(b.inPlan.rating)+'</small>':b.inPlan?'<small>✦ En esta lista</small>':''}</button>`;
+    return `<button type="button" class="folioBook" data-folio="${i}">${ranked?`<span class="place">N.º ${lexPage*leafSize+n+1}</span>`:""}${codexArt(b)}<strong>${esc(b.title)}</strong><small>${esc(b.author)}</small>${scoreLabel(b)}${b.inPlan?.status==='leido'?'<small>✓ Leído '+'★'.repeat(b.inPlan.rating)+'</small>':b.inPlan?'<small>✦ En esta lista</small>':''}</button>`;
   }).join('');
   $('#turnPage').hidden=pages<=1;
   $('#lexPage').textContent=`${lexPage+1} / ${pages}`;
@@ -4170,6 +4305,7 @@ function drawIndexPage(){
   hydrateImages();
 }
 function filterCodex(series){
+  $('#bestRated').setAttribute('aria-pressed','false');
   for(const field of document.querySelectorAll('#lexTools input,#lexTools select'))field.value='';
   fillCycles();$('#cycle').value=series;lexPage=0;showRoutes(false);
 }
@@ -4187,6 +4323,13 @@ $('#exitCodex').onclick=()=>{browse(false);$('#lexTab').focus()};
 $('#recommend').onclick=()=>recommendBook();
 $('#shelf').onchange=$('#genre').onchange=()=>{fillCycles();lexPage=0;drawIndexPage()};
 $('#membership').onchange=()=>{lexPage=0;drawIndexPage()};
+$('#bestRated').onclick=()=>{
+  if(!identity)return accountDialog(false);
+  const on=$('#bestRated').getAttribute('aria-pressed')!=='true';
+  $('#bestRated').setAttribute('aria-pressed',String(on));
+  lexPage=0;showRoutes(false);
+  if(on)refreshCommunity();
+};
 $('#clearLex').onclick=()=>filterCodex('');
 $('#cycle').onchange=$('#lexQuery').oninput=()=>{lexPage=0;drawIndexPage()};
 function turnLex(delta){
@@ -4202,6 +4345,8 @@ $('#stacks').onclick=e=>{
   showFolio(codexBooks[Number(button.dataset.folio)]);
 };
 function showFolio(item,reason='',more=false){
+  const key=opinionKey(item);
+  if(key)item=codexBooks.find(b=>opinionKey(b)===key)||item;
   const route=routeFor(item);
   modal(item.title,`<div class="synopsis">
     ${reason?'<div class="edict">⚠ Herejía bibliográfica<br><small>'+esc(reason)+'</small></div>'+censure():''}
@@ -4218,7 +4363,9 @@ function showFolio(item,reason='',more=false){
     ${more?'<button type="button" id="another">Otra herejía</button>':''}
     ${route?'<button type="button" id="seeGuide">Ver guía</button>':''}
     <button type="button" id="seeCycle">Ver colección</button>
-    ${item.inPlan?'<small>✦ Ya está en esta lista</small>':`<button type="button" class="primary" id="planBook">${order?'Proponer a la Cofradía':'Añadir a mi lista'}</button>`}</div></div>`);
+    ${item.inPlan?'<small>✦ Ya está en esta lista</small>':`<button type="button" class="primary" id="planBook">${order?'Proponer a la Cofradía':'Añadir a mi lista'}</button>`}</div>
+    ${opinionKey(item)?'<section id="opinions" aria-label="Opiniones de la comunidad" aria-live="polite"></section>':''}</div>`);
+  if($('#opinions'))readOpinions(item,$('#opinions'));
   hydrateImages();
   if(!dialog.querySelector('.lexArt img')){
     const note=document.createElement('small');note.textContent='Cubierta ilustrada del Codex';

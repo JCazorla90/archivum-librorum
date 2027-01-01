@@ -955,6 +955,27 @@ body.browsing #rooms a:not(:hover){color:var(--ink);text-decoration:none}
 #rooms #lexTab[aria-pressed=true]{color:var(--red);text-decoration:underline;text-underline-offset:5px}
 #codexName{font:600 26px var(--display);color:var(--red);margin:2px 0}
 #codex small,#lexCount,#lexPage,.synopsis small{font:12px/1.5 var(--mono);color:var(--soft)}
+
+#codex [hidden]{display:none!important}
+.lexFilters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}
+#codex :is(.lexFilters select,#routeName){color:var(--ink);background:var(--wash);border:1px solid var(--line);font:18px 'EB Garamond',Georgia,serif;width:100%;min-width:0;padding:9px;min-height:44px}
+#codex option{background:var(--paper)}
+#codex #recommend{color:var(--red);border:3px double currentColor}
+#stacks.guided{display:block}
+.guided h3{border-block:3px double var(--gold);padding:10px 0;color:var(--red);font:600 19px var(--display);margin:24px 0 15px}
+.trail{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:20px 10px}
+.trail .folioBook{position:relative;align-items:center}
+.trail b{font:15px/32px var(--mono);width:36px;border-radius:50%;border:2px solid var(--gold);color:var(--red);background:var(--paper);margin-bottom:5px}
+.trail .folioBook:before{content:'';position:absolute;inset:21px 0 auto;border-top:3px double var(--gold);z-index:0}
+.trail b{position:relative;text-align:center}
+.trail .lexArt :is(.jacket,img,svg){max-width:106px;max-height:157px}
+.synopsis .edict{width:100%;padding:10px;font:600 16px var(--display);margin-bottom:10px}
+.synopsis .edict small{color:#ffddbb;padding:7px 0}
+.synopsis .edict:before{margin-bottom:8px}
+.synopsis .edict:after{margin-top:5px}
+@media(prefers-reduced-motion:no-preference){.synopsis .edict{animation:verdict .36s ease-out}}
+@keyframes verdict{from{transform:scale(1.12) rotate(-3deg);opacity:.2}to{transform:none;opacity:1}}
+@media(max-width:700px){.lexFilters{grid-template-columns:repeat(2,minmax(0,1fr))}#membership{grid-column:1/-1}.trail{display:block}.trail .folioBook{display:grid;grid-template-columns:34px 58px minmax(0,1fr);gap:4px 10px;text-align:left;padding-block:10px}.trail :is(b,.lexArt){grid-row:1/3}.trail .lexArt{padding:0;margin:0;border:0}.trail strong{align-self:end}.trail small{align-self:start}.trail .folioBook:before{inset:0 auto 0 21px;border-left:3px double var(--gold);border-top:0}.trail .lexArt :is(.jacket,img,svg){max-height:86px}}
 #codex .dispatch{margin-bottom:16px}
 #codex button:not(.folioBook),.synopsis button{border:1px solid var(--gold);padding:9px 13px;min-height:44px}
 .lexSearch{display:grid;grid-template-columns:1fr 40% auto;gap:8px}
@@ -1044,13 +1065,20 @@ body.browsing #rooms a:not(:hover){color:var(--ink);text-decoration:none}
 <section id="codex" hidden aria-labelledby="codexName">
   <div class="dispatch">
     <div><small>BIBLIOTHECA MECHANICUS</small><h2 id="codexName" tabindex="-1">Codex Omnissiah</h2></div>
-    <button id="recommend">Recomendaciones</button><button id="exitCodex">Volver a la lista</button>
+    <button id="guideMode" aria-pressed="false">Guías de lectura</button><button id="recommend">Recomendaciones</button><button id="exitCodex">Volver a la lista</button>
   </div>
+  <select id="routeName" aria-label="Guía de lectura" hidden></select>
+  <div id="lexTools">
   <div class="lexSearch">
     <input type="search" id="lexQuery" aria-label="Buscar en el Codex" placeholder="Título, saga, autor o sinopsis…">
     <select id="cycle" aria-label="Filtrar por colección"></select>
     <button id="clearLex">Ver todo</button>
   </div>
+  <div class="lexFilters">
+    <select id="shelf" aria-label="Sección"><option value="">Todas las secciones</option><option>Narrativa</option><option>Cómic</option><option>Manga</option><option>Informática</option><option>Economía</option><option>Ensayo y memorias</option><option>Videojuegos y rol</option><option>Otros de mi lista</option></select>
+    <select id="genre" aria-label="Género"><option value="">Todos los géneros</option><option>Fantasía</option><option>Grimdark</option><option>Terror</option><option>Ciencia ficción</option><option>Misterio</option></select>
+    <select id="membership" aria-label="Estado o posición"><option value="">Todos los libros</option><option value="first">Primeros tomos</option><option value="in">En esta lista</option><option value="out">Fuera de esta lista</option><option value="owned">En estantería</option><option value="read">Leídos</option><option value="unread">Sin terminar</option></select>
+  </div></div>
   <p id="lexCount" role="status"></p>
   <div id="stacks"></div>
   <div id="turnPage"><button id="prevLex">← Anterior</button><span id="lexPage"></span><button id="nextLex">Siguiente →</button></div>
@@ -1353,7 +1381,7 @@ function coverURL(value){
   try{
     const u=new URL(value);
     if(u.protocol!=='https:'||u.port||u.username||u.password)return '';
-    if(!/^(?:imagessl\d*\.casadellibro\.com|(?:m|images)\.media-amazon\.com|images-(?:na|eu)\.ssl-images-amazon\.com|proassetspdlcom\.cdnstatics2\.com|cdn\.agapea\.com|(?:www\.|static\.)?planetadelibros\.com|(?:images|static)\.casa?dellibro\.com|(?:static|images)\.buscalibre\.com|(?:static|images)\.buscalibre\.es|static\.fnac-static\.com|multimedia\.fnac\.com|static\.cegal\.es)$/.test(u.hostname))return '';
+    if(!/^(?:imagessl\d*\.casadellibro\.com|(?:m|images)\.media-amazon\.com|images-(?:na|eu)\.ssl-images-amazon\.com|proassetspdlcom\.cdnstatics2\.com|cdn\.agapea\.com|(?:www\.|static\.)?planetadelibros\.com|(?:images|static)\.casa?dellibro\.com|(?:static|images)\.buscalibre\.com|(?:static|images)\.buscalibre\.es|static\.fnac-static\.com|multimedia\.fnac\.com|static\.cegal\.es|media\.stc\.wiki|cdn11\.bigcommerce\.com)$/.test(u.hostname))return '';
     if(/\/logos?\/|\.svg$/i.test(u.pathname))return '';
     return u.href;
   }catch{return ''}
@@ -1905,9 +1933,9 @@ const libraryIndex={
   "Cómic · Fantasía y terror":[
     ["Fafhrd y el Ratonero Gris de Fritz Leiber","Howard Chaykin y Mike Mignola","Un bárbaro y un ladrón se asocian en la ciudad de Lankhmar.","9788467970975"],
     ["Hellboy Integral 1","Mike Mignola","Un investigador paranormal descubre que su origen forma parte del misterio que persigue.","https://images-na.ssl-images-amazon.com/images/P/8467976063.01.L.jpg"],
-    ["Hellboy Integral 2","Mike Mignola","La mano de piedra de Hellboy atrae el interés de poderes antiguos.",""],
-    ["Hellboy Integral 3","Mike Mignola","Lejos de la agencia, Hellboy encuentra fantasmas en tierras desconocidas.",""],
-    ["Hellboy Integral 4","Mike Mignola","El folclore británico arrastra al investigador a una guerra por la corona.",""],
+    ["Hellboy Integral 2","Mike Mignola","La mano de piedra de Hellboy atrae el interés de poderes antiguos.","https://images-na.ssl-images-amazon.com/images/P/8467976071.01.L.jpg"],
+    ["Hellboy Integral 3","Mike Mignola","Lejos de la agencia, Hellboy encuentra fantasmas en tierras desconocidas.","https://images-na.ssl-images-amazon.com/images/P/8467957417.01.L.jpg"],
+    ["Hellboy Integral 4","Mike Mignola","El folclore británico arrastra al investigador a una guerra por la corona.","9788467957426"],
     ["Crossed 1","Garth Ennis y Jacen Burrows","Una infección convierte a la población en perseguidores sádicos de un grupo de supervivientes.","9788490948934"]
   ],
   "Cosmere · El Archivo de las Tormentas":[
@@ -1941,11 +1969,11 @@ const libraryIndex={
   ],
   "Cosmere · Relatos":[
     ["El alma del emperador","Brandon Sanderson","Una falsificadora debe reconstruir el alma de un gobernante con sellos mágicos.","9788410466692"],
-    ["La esperanza de Elantris","Brandon Sanderson","Una joven protege a los niños de la ciudad durante los acontecimientos de Elantris.",""],
-    ["El undécimo metal","Brandon Sanderson","Un ladrón entrena con un maestro brutal antes de iniciar su revolución.",""],
-    ["Sombras por Silencio en los bosques del infierno","Brandon Sanderson","Una posadera caza recompensas en un bosque donde encender fuego puede costar la vida.",""],
-    ["Sexto del Ocaso","Brandon Sanderson","Un trampero y una exploradora se internan en una isla de depredadores y pájaros prodigiosos.",""],
-    ["Alomante Jak y los pozos de Eltania","Brandon Sanderson","Un aventurero exagera sus hazañas mientras su editor intenta corregir el relato.",""]
+    ["La esperanza de Elantris","Brandon Sanderson","Una joven protege a los niños de la ciudad durante los acontecimientos de Elantris. Cubierta de la edición sonora de GraphicAudio.","https://m.media-amazon.com/images/I/41neDJeOUJL._SL500_.jpg"],
+    ["El undécimo metal","Brandon Sanderson","Un ladrón entrena con un maestro brutal antes de iniciar su revolución.","https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1695651476i/60800944.jpg"],
+    ["Sombras por Silencio en los bosques del infierno","Brandon Sanderson","Una posadera caza recompensas en un bosque donde encender fuego puede costar la vida.","https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1619152834i/57824962.jpg"],
+    ["Sexto del Ocaso","Brandon Sanderson","Un trampero y una exploradora se internan en una isla de depredadores y pájaros prodigiosos.","https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1659764697i/23397921.jpg"],
+    ["Alomante Jak y los pozos de Eltania","Brandon Sanderson","Un aventurero exagera sus hazañas mientras su editor intenta corregir el relato. También incluido en Arcanum ilimitado.","https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1659764795i/33357675.jpg"]
   ],
   "Crepúsculo":[
     ["Crepúsculo","Stephenie Meyer","Una recién llegada a Forks sospecha que su compañero de clase oculta algo sobrenatural.","https://cdn.agapea.com/ALFAGUARA/CREPuSCULO-EDICIoN-LIMITADA-BELLA-Y-EDWARD-ESPECIAL-20-ANIVERSARIO--i0n25645886.jpg"],
@@ -1953,7 +1981,8 @@ const libraryIndex={
     ["Eclipse","Stephenie Meyer","Una oleada de crímenes obliga a dos clanes enemigos a cooperar.","9788420472324"],
     ["Amanecer","Stephenie Meyer","Una boda cambia las reglas del pacto entre los habitantes de Forks.","9788420421599"],
     ["Sol de medianoche","Stephenie Meyer","Edward Cullen cuenta su primer encuentro con Bella desde el otro lado del aula.","9788420456591"],
-    ["La segunda vida de Bree Tanner","Stephenie Meyer","Una vampira recién creada descubre las reglas del ejército que la reclutó.","9788420406268"]
+    ["La segunda vida de Bree Tanner","Stephenie Meyer","Una vampira recién creada descubre las reglas del ejército que la reclutó.","9788420406268"],
+    ["Vida y muerte","Stephenie Meyer","Beau Swan llega a Forks y se encuentra con la enigmática Edythe en esta reinterpretación de Crepúsculo.","9788420484273"]
   ],
   "Crónicas de Dune":[
     ["Dune","Frank Herbert","La casa Atreides recibe un planeta desértico que produce el recurso más codiciado del universo.","9788466356954",11],
@@ -1967,6 +1996,12 @@ const libraryIndex={
     ["El retorno de los dragones","Margaret Weis y Tracy Hickman","Un grupo de amigos se reúne en Solace justo cuando los dragones regresan a Krynn.","9788477228882"],
     ["La tumba de Huma","Margaret Weis y Tracy Hickman","La búsqueda de las armas de un antiguo héroe lleva al grupo hasta el muro de hielo.","9788445011102"],
     ["La reina de la oscuridad","Margaret Weis y Tracy Hickman","Los compañeros buscan una oportunidad de impedir que Takhisis entre en el mundo.","9788445011164"]
+  ],
+  "Crónicas de las Tierras de la Lluvia":[
+    ["Dragon Keeper","Robin Hobb","Unos jóvenes marginados aceptan cuidar de dragones incapaces de volar.","https://images-na.ssl-images-amazon.com/images/P/0061561622.01.L.jpg"],
+    ["Dragon Haven","Robin Hobb","La expedición sigue el río en busca de una ciudad que solo recuerdan los dragones.","https://images-na.ssl-images-amazon.com/images/P/0007335814.01.L.jpg"],
+    ["City of Dragons","Robin Hobb","Los viajeros exploran unas ruinas que atraen también a cazadores de tesoros.","https://images-na.ssl-images-amazon.com/images/P/006156169X.01.L.jpg"],
+    ["Blood of Dragons","Robin Hobb","Los guardianes deben proteger a sus dragones de una corte que codicia su sangre.","https://images-na.ssl-images-amazon.com/images/P/0062116851.01.L.jpg"]
   ],
   "Dragon Ball Super":[
     ["Dragon Ball Super nº 01","Akira Toriyama y Toyotarō","Un dios de la destrucción llega a la Tierra buscando un guerrero legendario.","https://images-na.ssl-images-amazon.com/images/P/8491460004.01.L.jpg"],
@@ -1994,6 +2029,10 @@ const libraryIndex={
     ["Dragon Ball Super nº 23","Akira Toriyama y Toyotarō","Piccolo busca una forma de proteger a Pan de los planes de Magenta.","9791387780746"],
     ["Dragon Ball Super nº 24","Akira Toriyama y Toyotarō","Gohan muestra los resultados de su despertar en un combate familiar.","9791387918408"]
   ],
+  "Dune · Continuación":[
+    ["Cazadores de Dune","Brian Herbert y Kevin J. Anderson","La tripulación de una nave fugitiva intenta identificar al enemigo que la persigue.","9788497937498"],
+    ["Gusanos de arena de Dune","Brian Herbert y Kevin J. Anderson","La lucha por el destino de la humanidad reúne a viejas facciones y nuevas inteligencias.","9788499083148"]
+  ],
   "El elfo oscuro":[
     ["La morada","R. A. Salvatore","Drizzt nace en una ciudad subterránea donde la crueldad da prestigio a las familias nobles.","9788445011072"],
     ["El exilio","R. A. Salvatore","Solo en la Antípoda Oscura, Drizzt lucha por no perder su identidad.","9788445011096"],
@@ -2004,11 +2043,26 @@ const libraryIndex={
     ["El imperio de los condenados","Jay Kristoff","Gabriel escolta a una muchacha cuya sangre puede cambiar la guerra contra los vampiros.","9788419680846"],
     ["El imperio del amanecer","Jay Kristoff","Los últimos aliados de Gabriel se enfrentan al poder que mantiene al mundo en penumbra.","9791387690625"]
   ],
+  "El Imperio Roto":[
+    ["Príncipe de espinas","Mark Lawrence","Jorg regresa a la corte al frente de una banda de salteadores para ajustar cuentas con su padre.","9791387690229"],
+    ["Rey de espinas","Mark Lawrence","Una fortaleza sitiada obliga a Jorg a recuperar recuerdos que alguien le arrebató.","9791387690649"],
+    ["Emperor of Thorns","Mark Lawrence","Los aspirantes al trono se reúnen mientras un ejército de muertos se acerca a la capital.","9780425256541"]
+  ],
   "El legado del drow":[
     ["El legado","R. A. Salvatore","La paz de Mithril Hall se quiebra cuando la familia de Drizzt vuelve a reclamarlo.","9788445011034"],
     ["Noche sin estrellas","R. A. Salvatore","Drizzt regresa a Menzoberranzan para averiguar quién persigue a sus amigos.","9788445011133"],
     ["Cerco de oscuridad","R. A. Salvatore","Un ejército de la Infraoscuridad avanza contra las defensas de Mithril Hall.","9788445011195"],
     ["Luz en las tinieblas","R. A. Salvatore","Un duelo lleva a Drizzt a buscar respuestas entre sacerdotes y piratas.","9788445011256"]
+  ],
+  "El Profeta Blanco":[
+    ["La misión del bufón","Robin Hobb","Traspié abandona su retiro para buscar a un príncipe desaparecido.","https://images-na.ssl-images-amazon.com/images/P/0553582445.01.L.jpg"],
+    ["El bufón dorado","Robin Hobb","De vuelta en la corte, Traspié intenta instruir al heredero sin revelar su identidad.","https://images-na.ssl-images-amazon.com/images/P/0553582453.01.L.jpg"],
+    ["La suerte del bufón","Robin Hobb","Una expedición a una isla helada pone a prueba una amistad y una profecía.","9780553582468"]
+  ],
+  "El valle del Viento Helado":[
+    ["La piedra de cristal","R. A. Salvatore","Drizzt y sus compañeros defienden los Diez Burgos de un aprendiz de mago y su extraño cristal.","9788445011089"],
+    ["Ríos de plata","R. A. Salvatore","Bruenor busca el antiguo hogar de su clan entre minas infestadas de enemigos.","9788445011140"],
+    ["La gema del halfling","R. A. Salvatore","Los amigos de Regis siguen el rastro de un asesino hasta Calimport.","9788445011188"]
   ],
   "El Vatídico":[
     ["Aprendiz de asesino","Robin Hobb","El hijo ilegítimo de un príncipe recibe una educación secreta al servicio de la corona.","9788419680877",27],
@@ -2018,7 +2072,7 @@ const libraryIndex={
   "Ensayo y memorias":[
     ["Anarquía capitalista","Miguel Anxo Bastos Boubeta","Una introducción al pensamiento económico y político del anarcocapitalismo.","https://m.media-amazon.com/images/I/51VXKtITakL._SX320_.jpg"],
     ["El lobo de Wall Street","Jordan Belfort","Memorias de la escalada de un corredor de bolsa entre operaciones fraudulentas y excesos.","9788415678045"],
-    ["La caza del lobo de Wall Street","Jordan Belfort","Belfort relata las consecuencias judiciales de su carrera y su colaboración con las autoridades.",""],
+    ["La caza del lobo de Wall Street","Jordan Belfort","Belfort relata las consecuencias judiciales de su carrera y su colaboración con las autoridades.","https://images-na.ssl-images-amazon.com/images/P/0553385445.01.L.jpg"],
     ["Desde un bosque lejano","Theodore Kaczynski","Selección de escritos sobre la sociedad industrial y el rechazo radical de la tecnología.","https://m.media-amazon.com/images/I/61-kkID+OPL._SX320_.jpg"],
     ["Los Simpson y la filosofía","William Irwin y otros","Ensayos que utilizan las decisiones de los vecinos de Springfield para discutir problemas filosóficos.","9788417059262"],
     ["Ingeniería de software en Google","Titus Winters, Tom Manshreck y Hyrum Wright","Cómo evolucionan el mantenimiento, las pruebas y la colaboración cuando un proyecto crece durante años.","9788426734440"],
@@ -2054,6 +2108,11 @@ const libraryIndex={
     ["Quidditch a través de los tiempos","J. K. Rowling","Una historia del deporte mágico desde sus inicios hasta las ligas internacionales.","9788498382693"],
     ["Los cuentos de Beedle el Bardo","J. K. Rowling","Cinco fábulas del mundo mágico acompañadas de comentarios de Dumbledore.","9788418796364"]
   ],
+  "Harry Potter · Guiones de Animales fantásticos":[
+    ["Animales fantásticos y dónde encontrarlos · Guion","J. K. Rowling","La maleta de Newt Scamander desata un caos mágico en Nueva York.","9788498387902"],
+    ["Los crímenes de Grindelwald","J. K. Rowling","Newt viaja a París en busca de un joven perseguido por dos bandos.","9788498389081"],
+    ["Los secretos de Dumbledore","J. K. Rowling y Steve Kloves","Una elección internacional obliga a un grupo de magos a improvisar un plan.","9788418797774"]
+  ],
   "Hermanos de sangre":[
     ["La sombra de los dioses","John Gwynne","Una madre, una guerrera y un esclavo recorren una tierra sembrada de huesos divinos.","9788445021637"],
     ["El hambre de los dioses","John Gwynne","El despertar de antiguas potencias altera las lealtades de las compañías guerreras.","9788445022740"],
@@ -2065,7 +2124,7 @@ const libraryIndex={
     ["Invencible 3","Robert Kirkman","Los enfrentamientos con otros supers ponen en duda los métodos de sus superiores.","https://images-na.ssl-images-amazon.com/images/P/8410471647.01.L.jpg"],
     ["Invencible 4","Robert Kirkman","La guerra contra los viltrumitas traslada el combate al espacio.","https://images-na.ssl-images-amazon.com/images/P/8410471663.01.L.jpg"],
     ["Invencible 5","Robert Kirkman","Un desacuerdo sobre el futuro de la Tierra enfrenta a Mark con otros héroes.","https://images-na.ssl-images-amazon.com/images/P/841047168X.01.L.jpg"],
-    ["Invencible 6","Robert Kirkman","Mark debe elegir qué legado quiere dejar a su familia y al universo.",""]
+    ["Invencible 6","Robert Kirkman","Mark debe elegir qué legado quiere dejar a su familia y al universo. Cubierta del tramo final en inglés, Invincible Ultimate Collection 12.","https://images-na.ssl-images-amazon.com/images/P/1534306587.01.L.jpg"]
   ],
   "La guerra de la amapola":[
     ["La guerra de la amapola","R. F. Kuang","Rin supera el examen imperial y entra en una academia militar donde descubre el poder de los dioses.","9788419266903"],
@@ -2086,7 +2145,8 @@ const libraryIndex={
     ["Filos mortales","Joe Abercrombie","Relatos que siguen a mercenarios, fugitivos y personajes secundarios del Círculo del Mundo.","9788491045229"],
     ["Un poco de odio","Joe Abercrombie","El humo de las fábricas cubre una Unión en la que empieza a organizarse la revuelta.","9788491818038"],
     ["El problema de la paz","Joe Abercrombie","Los vencedores descubren que administrar un reino puede ser más peligroso que tomarlo.","9788411483391"],
-    ["La sabiduría de las multitudes","Joe Abercrombie","Las calles de Adua se llenan de tribunales populares y de viejas cuentas pendientes.","https://cdn.agapea.com/Alianza-Editorial/La-sabiduria-de-las-multitudes-i0n24937757.jpg"]
+    ["La sabiduría de las multitudes","Joe Abercrombie","Las calles de Adua se llenan de tribunales populares y de viejas cuentas pendientes.","https://cdn.agapea.com/Alianza-Editorial/La-sabiduria-de-las-multitudes-i0n24937757.jpg"],
+    ["The Great Change (and Other Lies)","Joe Abercrombie","Cuatro relatos siguen a quienes sobreviven en los márgenes de la revolución de la Unión.","https://cdn11.bigcommerce.com/s-65f8qukrjx/images/stencil/800w/products/7511/17428/GreatChange-ebookcvr__11220.1687451137.jpg?c=1"]
   ],
   "La rueda del tiempo":[
     ["Nueva primavera","Robert Jordan","Precuela. Moraine y Siuan investigan el nacimiento del Dragón Renacido.","9788445006993"],
@@ -2118,11 +2178,16 @@ const libraryIndex={
   "Lankhmar · Fafhrd y el Ratonero Gris":[
     ["Espadas y nigromantes","Fritz Leiber","Un joven bárbaro y un aprendiz de mago abandonan sus hogares y coinciden en Lankhmar.","9788417507145"],
     ["Espadas contra la muerte","Fritz Leiber","Dos aventureros se alejan de la ciudad y desafían a hechiceros, dioses y ladrones.","9788417507152"],
-    ["Espadas entre la niebla","Fritz Leiber","Una niebla extraña cubre las calles mientras los compañeros se involucran en disputas religiosas.",""],
+    ["Espadas en la niebla","Fritz Leiber","Una niebla extraña cubre las calles mientras los compañeros se involucran en disputas religiosas.","9788417507169"],
     ["Espadas contra la magia","Fritz Leiber","Los ladrones aceptan misiones en tierras lejanas al servicio de sus enigmáticos protectores.","9788417507176"],
-    ["Las espadas de Lankhmar","Fritz Leiber","Una conspiración de ratas inteligentes amenaza el abastecimiento de la ciudad.",""],
-    ["Espadas y magia helada","Fritz Leiber","Los héroes se adentran en las aguas del norte y conocen a los habitantes de una isla peculiar.",""],
+    ["Las espadas de Lankhmar","Fritz Leiber","Una conspiración de ratas inteligentes amenaza el abastecimiento de la ciudad.","9788417507183"],
+    ["Espadas y magia glacial","Fritz Leiber","Los héroes se adentran en las aguas del norte y conocen a los habitantes de una isla peculiar.","9788417507190"],
     ["El caballero y la sota de espadas","Fritz Leiber","Los veteranos aventureros afrontan la edad y la vida en pareja sin librarse de lo sobrenatural.","9788417507206"]
+  ],
+  "Las leyes del mar":[
+    ["Las naves de la magia","Robin Hobb","Althea espera heredar un barco que acaba de cobrar conciencia tras la muerte de su capitán.","https://images-na.ssl-images-amazon.com/images/P/0553575635.01.L.jpg"],
+    ["Las naves de la locura","Robin Hobb","Una familia de mercaderes intenta recuperar su nave mientras un pirata reúne poder.","9780553575644"],
+    ["Las naves del destino","Robin Hobb","Los secretos de la madera mágica ponen en juego el futuro de Bingtown.","9780553575651"]
   ],
   "Las raíces del caos":[
     ["El priorato del naranjo","Samantha Shannon","Una reina sin heredera y una aspirante a jinete de dragones afrontan el regreso de un enemigo ancestral.","9788417541538"],
@@ -2144,16 +2209,31 @@ const libraryIndex={
     ["La larga marcha","Stephen King","Cien adolescentes caminan sin poder detenerse en una competición que solo permite un vencedor.","9788466352239"],
     ["Guerra mundial Z","Max Brooks","Un investigador reúne testimonios de quienes sobrevivieron a una pandemia de muertos vivientes.","9788490624524"]
   ],
+  "Leyendas de la Dragonlance":[
+    ["El templo de Istar","Margaret Weis y Tracy Hickman","Caramon y Tasslehoff viajan a los días previos al Cataclismo.","9788445011058"],
+    ["La guerra de los enanos","Margaret Weis y Tracy Hickman","Los gemelos atraviesan una Krynn devastada mientras Raistlin prepara su desafío.","9788445011126"],
+    ["El umbral del poder","Margaret Weis y Tracy Hickman","Una visión del futuro revela el precio de la ambición del mago.","9788445011171"]
+  ],
   "Los cantos de Hyperion":[
     ["Hyperion","Dan Simmons","Siete peregrinos cuentan qué los lleva hasta las Tumbas de Tiempo y el Alcaudón.","9788466658034"],
     ["La caída de Hyperion","Dan Simmons","Un poeta sueña con los peregrinos mientras la Hegemonía se prepara para la invasión.","9788498723144"],
     ["Endymion","Dan Simmons","Un condenado a muerte recibe la misión de escoltar a una niña perseguida por la Iglesia.","9788498723588"],
     ["El ascenso de Endymion","Dan Simmons","Raul busca a Aenea a través de mundos unidos por el río Tetis.","9788498723533"]
   ],
+  "Los fieles y los caídos":[
+    ["Maldad","John Gwynne","Corban sueña con empuñar una espada mientras antiguos gigantes vuelven a agitarse.","9788445021965"],
+    ["Valor","John Gwynne","Los supervivientes buscan aliados cuando la guerra divide las Tierras del Exilio.","https://images-na.ssl-images-amazon.com/images/P/0330545760.01.L.jpg"],
+    ["Ruina","John Gwynne","Una búsqueda de reliquias enfrenta a ejércitos que creen luchar por la misma profecía.","https://images-na.ssl-images-amazon.com/images/P/1447259718.01.L.jpg"],
+    ["Ira","John Gwynne","Corban debe decidir en quién confiar antes de la batalla por las Tierras del Exilio.","https://images-na.ssl-images-amazon.com/images/P/144725970X.01.L.jpg"]
+  ],
   "Los magos":[
     ["Los magos","Lev Grossman","Quentin ingresa en una universidad de magia y descubre los límites de su fantasía infantil.","9788490701317"],
     ["El bosque mágico","Lev Grossman","Un viaje por los mares de Fillory se entrelaza con el aprendizaje clandestino de Julia.","9788466650892"],
     ["La tierra del mago","Lev Grossman","Expulsado de su reino, Quentin acepta un robo que le devuelve a los orígenes de Fillory.","9788490701829"]
+  ],
+  "Malaz · Bauchelain y Korbal Espita":[
+    ["Bauchelain and Korbal Broach","Steven Erikson","Tres historias de humor macabro sobre dos nigromantes y su resignado criado.","9780553825732"],
+    ["The Second Collected Tales of Bauchelain and Korbal Broach","Steven Erikson","El trío deja un reguero de desastres en tres nuevas novelas cortas.","https://images-na.ssl-images-amazon.com/images/P/0553824384.01.L.jpg"]
   ],
   "Malaz · El camino a la ascendencia":[
     ["Dancer’s Lament","Ian C. Esslemont","Un joven asesino conoce a un mago ambicioso en la ciudad de Li Heng.","https://images-na.ssl-images-amazon.com/images/P/0765379457.01.L.jpg"],
@@ -2164,9 +2244,9 @@ const libraryIndex={
   "Malaz · El Imperio":[
     ["La noche de los cuchillos","Ian C. Esslemont","Dos habitantes de la isla de Malaz intentan sobrevivir a una noche de sombras y sucesión.","9788498007817"],
     ["El regreso de la Guardia Carmesí","Ian C. Esslemont","Una compañía de mercenarios regresa para ajustar cuentas con el Imperio.","https://cdn.agapea.com/Nova/El-regreso-de-la-Guardia-Carmesi-Malaz-El-Imperio-2--i0n26427687.jpg"],
-    ["Empuñapiedras","Ian C. Esslemont","Una expedición a Korel descubre qué sostiene la muralla que protege al continente.",""],
-    ["Orbe, cetro, trono","Ian C. Esslemont","Una máscara antigua devuelve a Darujhistan el recuerdo de sus tiranos.",""],
-    ["Sangre y hueso","Ian C. Esslemont","La Guardia Carmesí se interna en una selva donde el miedo altera la realidad.",""],
+    ["Empuñapiedras","Ian C. Esslemont","Una expedición a Korel descubre qué sostiene la muralla que protege al continente.","https://images-na.ssl-images-amazon.com/images/P/0553824716.01.L.jpg"],
+    ["Orbe, cetro, trono","Ian C. Esslemont","Una máscara antigua devuelve a Darujhistan el recuerdo de sus tiranos.","https://images-na.ssl-images-amazon.com/images/P/0553824775.01.L.jpg"],
+    ["Sangre y hueso","Ian C. Esslemont","La Guardia Carmesí se interna en una selva donde el miedo altera la realidad.","https://images-na.ssl-images-amazon.com/images/P/0553824732.01.L.jpg"],
     ["Assail","Ian C. Esslemont","El hallazgo de oro atrae a expedicionarios a un continente temido incluso por los inmortales.","9780593064498"]
   ],
   "Malaz · El Libro de los Caídos":[
@@ -2279,7 +2359,27 @@ const libraryIndex={
     ["One Piece nº 14 (3 en 1)","Eiichiro Oda","Un tren marítimo transporta a los cautivos hacia Enies Lobby.","9791387920098"],
     ["One Piece nº 15 (3 en 1)","Eiichiro Oda","Los sombreros de paja desafían al Gobierno Mundial para rescatar a Robin.","9791388100741"],
     ["One Piece nº 16 (3 en 1)","Eiichiro Oda","La tripulación se adentra en las sombras de Thriller Bark.","9791388102523"],
-    ["One Piece nº 17 (3 en 1)","Eiichiro Oda","Los compañeros alcanzan el archipiélago Sabaody antes de cruzar al Nuevo Mundo.",""]
+    ["One Piece nº 17 (3 en 1)","Eiichiro Oda","Los compañeros alcanzan el archipiélago Sabaody antes de cruzar al Nuevo Mundo. Edición de VIZ en inglés.","9781421583372"],
+    ["One Piece nº 18 (3 en 1)","Eiichiro Oda","La separación de los Sombrero de Paja. Tomos 52 a 54. Edición de VIZ en inglés.","9781421583389"],
+    ["One Piece nº 19 (3 en 1)","Eiichiro Oda","La fuga de Impel Down. Tomos 55 a 57. Edición de VIZ en inglés.","9781421583396"],
+    ["One Piece nº 20 (3 en 1)","Eiichiro Oda","La batalla de Marineford. Tomos 58 a 60. Edición de VIZ en inglés.","9781421591179"],
+    ["One Piece nº 21 (3 en 1)","Eiichiro Oda","El reencuentro de la tripulación. Tomos 61 a 63. Edición de VIZ en inglés.","9781421591186"],
+    ["One Piece nº 22 (3 en 1)","Eiichiro Oda","La isla de los hombres pez. Tomos 64 a 66. Edición de VIZ en inglés.","9781421591193"],
+    ["One Piece nº 23 (3 en 1)","Eiichiro Oda","Los experimentos de Punk Hazard. Tomos 67 a 69. Edición de VIZ en inglés.","9781421591209"],
+    ["One Piece nº 24 (3 en 1)","Eiichiro Oda","La llegada a Dressrosa. Tomos 70 a 72. Edición de VIZ en inglés.","9781421596167"],
+    ["One Piece nº 25 (3 en 1)","Eiichiro Oda","La rebelión de los juguetes. Tomos 73 a 75. Edición de VIZ en inglés.","https://images-na.ssl-images-amazon.com/images/P/1421596172.01.L.jpg"],
+    ["One Piece nº 26 (3 en 1)","Eiichiro Oda","La lucha por Dressrosa. Tomos 76 a 78. Edición de VIZ en inglés.","https://images-na.ssl-images-amazon.com/images/P/1421596180.01.L.jpg"],
+    ["One Piece nº 27 (3 en 1)","Eiichiro Oda","Los secretos de Zou. Tomos 79 a 81. Edición de VIZ en inglés.","9781421596198"],
+    ["One Piece nº 28 (3 en 1)","Eiichiro Oda","El rescate de Sanji. Tomos 82 a 84. Edición de VIZ en inglés.","https://images-na.ssl-images-amazon.com/images/P/1974705072.01.L.jpg"],
+    ["One Piece nº 29 (3 en 1)","Eiichiro Oda","La boda de Whole Cake Island. Tomos 85 a 87. Edición de VIZ en inglés.","https://images-na.ssl-images-amazon.com/images/P/1974705080.01.L.jpg"],
+    ["One Piece nº 30 (3 en 1)","Eiichiro Oda","La huida del territorio de Big Mom. Tomos 88 a 90. Edición de VIZ en inglés.","9781974709427"],
+    ["One Piece nº 31 (3 en 1)","Eiichiro Oda","La llegada a Wano. Tomos 91 a 93. Edición de VIZ en inglés.","9781974721139"],
+    ["One Piece nº 32 (3 en 1)","Eiichiro Oda","La rebelión contra Kaido. Tomos 94 a 96. Edición de VIZ en inglés.","9781974724062"],
+    ["One Piece nº 33 (3 en 1)","Eiichiro Oda","El pasado de Oden. Tomos 97 a 99. Edición de VIZ en inglés.","9781974741090"],
+    ["One Piece nº 34 (3 en 1)","Eiichiro Oda","El asalto a Onigashima. Tomos 100 a 102. Edición de VIZ en inglés.","9781974749553"],
+    ["One Piece nº 35 (3 en 1)","Eiichiro Oda","La batalla en la azotea. Tomos 103 a 105. Edición de VIZ en inglés.","9781974755899"],
+    ["One Piece nº 36 (3 en 1)","Eiichiro Oda","El desenlace de Wano y la llegada a Egghead. Tomos 106 a 108. Edición de VIZ en inglés.","9781974763979"],
+    ["One Piece nº 37 (3 en 1)","Eiichiro Oda","El pasado de Kuma y la crisis de Egghead. Tomos 109 a 111. Edición de VIZ en inglés. Publicación anunciada para enero de 2027.","https://images-na.ssl-images-amazon.com/images/P/1974765792.01.L.jpg"]
   ],
   "Predicador":[
     ["Predicador 1","Garth Ennis y Steve Dillon","Un predicador tejano adquiere una voz capaz de imponer su voluntad y decide buscar a Dios.","https://m.media-amazon.com/images/I/61OWNHGYb9L._SX320_.jpg"],
@@ -2300,7 +2400,7 @@ const libraryIndex={
     ["Los desposeídos","Ursula K. Le Guin","Para quien disfrutó de las tensiones sociales de Amanecer rojo. Un físico cruza entre dos sociedades enfrentadas.","9788445074039"],
     ["El bosque oscuro","Cixin Liu","La humanidad busca una defensa contra un enemigo capaz de observar todos sus preparativos.","9788466660921"],
     ["El fin de la muerte","Cixin Liu","Una ingeniera despierta en una época que confía en un frágil equilibrio cósmico.","9788413146461"],
-    ["Una órbita cerrada y compartida","Becky Chambers","Una inteligencia artificial intenta comprender cómo vivir en un cuerpo.",""],
+    ["Una órbita cerrada y compartida","Becky Chambers","Una inteligencia artificial intenta comprender cómo vivir en un cuerpo.","9788412104325"],
     ["Record of a Spaceborn Few","Becky Chambers","Vidas entrelazadas a bordo de las naves que abandonaron la Tierra.","9781473647640"],
     ["The Galaxy, and the Ground Within","Becky Chambers","Un accidente reúne a viajeros de diferentes especies en una estación de paso.","https://images-na.ssl-images-amazon.com/images/P/0062936034.01.L.jpg"]
   ],
@@ -2308,6 +2408,11 @@ const libraryIndex={
     ["Savage Dragon 1","Erik Larsen","Un hombre de piel verde despierta sin recuerdos y entra en la policía de Chicago.","9788411404976"],
     ["Savage Dragon 2","Erik Larsen","El combate contra las bandas de superhumanos desborda al departamento de policía.","9788411404983"],
     ["Savage Dragon 3","Erik Larsen","La guerra por el control de Chicago alcanza a los aliados de Dragon.","9788411404990"]
+  ],
+  "Sendas de tinieblas":[
+    ["El estigma de Errtu","R. A. Salvatore","Una reliquia demoníaca amenaza la paz de los compañeros del valle.","9788445011218"],
+    ["La columna del mundo","R. A. Salvatore","Wulfgar intenta reconstruir su vida en los muelles de Luskan.","9788448034016"],
+    ["El mar de las espadas","R. A. Salvatore","La búsqueda de un martillo robado lleva al grupo tras una capitana pirata.","9788445010822"]
   ],
   "Terramar":[
     ["Un mago de Terramar","Ursula K. Le Guin","Un joven hechicero libera una sombra a la que solo podrá combatir si conoce su nombre.","9788445012093"],
@@ -2317,8 +2422,19 @@ const libraryIndex={
     ["Cuentos de Terramar","Ursula K. Le Guin","Cinco relatos recorren el origen de Roke y la vida cotidiana del archipiélago.","9788445073711"],
     ["En el otro viento","Ursula K. Le Guin","Un reparador atormentado por sueños de los muertos pide ayuda a los gobernantes de Terramar.","9788445012345"]
   ],
+  "The Expanse":[
+    ["El despertar del Leviatán","James S. A. Corey","Un transporte de hielo responde a una señal de socorro que puede desatar una guerra entre planetas.","https://images-na.ssl-images-amazon.com/images/P/0316129089.01.L.jpg"],
+    ["La guerra de Calibán","James S. A. Corey","La desaparición de una niña en Ganímedes destapa un programa militar clandestino.","9780316129060"],
+    ["La puerta de Abadón","James S. A. Corey","Una estructura alienígena al borde del sistema solar atrae una flota de expedición.","https://images-na.ssl-images-amazon.com/images/P/0316129070.01.L.jpg"],
+    ["La quema de Cíbola","James S. A. Corey","Colonos y científicos se disputan un mundo que comienza a despertar bajo sus pies.","https://images-na.ssl-images-amazon.com/images/P/0316334685.01.L.jpg"],
+    ["Los juegos de Némesis","James S. A. Corey","La tripulación de la Rocinante se separa justo cuando un ataque altera el equilibrio solar.","https://images-na.ssl-images-amazon.com/images/P/0316334715.01.L.jpg"],
+    ["Las cenizas de Babilonia","James S. A. Corey","Una alianza improbable intenta recuperar las rutas de suministro del Cinturón.","https://images-na.ssl-images-amazon.com/images/P/031633474X.01.L.jpg"],
+    ["El alzamiento de Persépolis","James S. A. Corey","Una colonia aislada regresa con una flota capaz de someter a los demás sistemas.","https://images-na.ssl-images-amazon.com/images/P/0316332836.01.L.jpg"],
+    ["La cólera de Tiamat","James S. A. Corey","La resistencia combate a un imperio que experimenta con fuerzas que apenas comprende.","9780316332866"],
+    ["La caída del Leviatán","James S. A. Corey","Los mundos conectados por los anillos afrontan el coste de mantenerlos abiertos.","https://images-na.ssl-images-amazon.com/images/P/0316332917.01.L.jpg"]
+  ],
   "The Legend of Zelda · Perfect Edition":[
-    ["Ocarina of Time","Akira Himekawa","Un niño del bosque atraviesa el tiempo para evitar la caída de Hyrule.",""],
+    ["Ocarina of Time","Akira Himekawa","Un niño del bosque atraviesa el tiempo para evitar la caída de Hyrule.","https://images-na.ssl-images-amazon.com/images/P/142158963X.01.L.jpg"],
     ["Majora’s Mask y A Link to the Past","Akira Himekawa","Dos aventuras entre un mundo condenado por la Luna y otro atrapado en las sombras.","9788467965582"],
     ["Oracle of Seasons y Oracle of Ages","Akira Himekawa","Link protege a las guardianas de las estaciones y del tiempo.","9788467926491"],
     ["Four Swords Adventures","Akira Himekawa","Cuatro versiones del héroe deben aprender a colaborar contra Vaati.","9788467904598"],
@@ -2336,19 +2452,34 @@ const libraryIndex={
     ["La caída de Gondolin","J. R. R. Tolkien","Tuor lleva una advertencia a la ciudad escondida de los elfos.","https://cdn.agapea.com/Ediciones-Minotauro/La-Caida-de-Gondolin-i0n17473147.jpg"],
     ["La caída de Númenor","J. R. R. Tolkien","Textos de la Segunda Edad reconstruyen la gloria y el hundimiento del reino insular.","https://cdn.agapea.com/Minotauro/La-caida-de-Numenor-i0n23668799.jpg"]
   ],
+  "Tierra Media · Estudios y poemas":[
+    ["Las aventuras de Tom Bombadil","J. R. R. Tolkien","Dieciséis poemas exploran las canciones y leyendas de la Comarca.","9780007557271"],
+    ["La naturaleza de la Tierra Media","J. R. R. Tolkien","Textos sobre el tiempo, la vida de los elfos y las reglas físicas de Arda.","9788445011997"],
+    ["The History of the Hobbit","John D. Rateliff","Borradores comentados que permiten seguir la transformación del viaje de Bilbo.","https://images-na.ssl-images-amazon.com/images/P/0007440820.01.L.jpg"]
+  ],
   "Tierra Media · Historia de la Tierra Media":[
-    ["El libro de los cuentos perdidos I","J. R. R. Tolkien y Christopher Tolkien","Primeros relatos de la creación del mundo y la llegada de los elfos a Valinor.",""],
-    ["El libro de los cuentos perdidos II","J. R. R. Tolkien y Christopher Tolkien","Las primeras versiones de las grandes tragedias de los elfos.",""],
+    ["El libro de los cuentos perdidos I","J. R. R. Tolkien y Christopher Tolkien","Primeros relatos de la creación del mundo y la llegada de los elfos a Valinor.","9788445013373"],
+    ["El libro de los cuentos perdidos II","J. R. R. Tolkien y Christopher Tolkien","Las primeras versiones de las grandes tragedias de los elfos.","9788445013380"],
     ["Las baladas de Beleriand","J. R. R. Tolkien y Christopher Tolkien","Los poemas narrativos dedicados a Túrin y a los amantes Beren y Lúthien.","9788445013397"],
-    ["La formación de la Tierra Media","J. R. R. Tolkien y Christopher Tolkien","Mapas y anales que muestran cómo evolucionó la geografía de Arda.",""],
+    ["La formación de la Tierra Media","J. R. R. Tolkien y Christopher Tolkien","Mapas y anales que muestran cómo evolucionó la geografía de Arda.","9788445013403"],
     ["El camino perdido","J. R. R. Tolkien y Christopher Tolkien","Una narración sobre el tiempo y los orígenes del mito de Númenor.","9788445013410"],
     ["El retorno de la Sombra","J. R. R. Tolkien y Christopher Tolkien","Primeros borradores del viaje que acabaría convirtiéndose en El Señor de los Anillos.","https://images-na.ssl-images-amazon.com/images/P/8445023578.01.L.jpg"],
-    ["La traición de Isengard","J. R. R. Tolkien y Christopher Tolkien","La aparición de Rohan y la evolución del papel de Saruman en los manuscritos.",""],
+    ["La traición de Isengard","J. R. R. Tolkien y Christopher Tolkien","La aparición de Rohan y la evolución del papel de Saruman en los manuscritos.","9788445071564"],
     ["La Guerra del Anillo","J. R. R. Tolkien y Christopher Tolkien","Cómo se construyeron las batallas de Gondor y el viaje hacia Mordor.","9788445071724"],
-    ["El fin de la Tercera Edad","J. R. R. Tolkien y Christopher Tolkien","Manuscritos sobre el desenlace de la guerra y la vuelta a la Comarca.",""],
+    ["El fin de la Tercera Edad","J. R. R. Tolkien y Christopher Tolkien","Manuscritos sobre el desenlace de la guerra y la vuelta a la Comarca.","9788445072455"],
     ["El anillo de Morgoth","J. R. R. Tolkien y Christopher Tolkien","Una revisión de la mitología de los Valar y la naturaleza del mal.","9788445072905"],
     ["La guerra de las joyas","J. R. R. Tolkien y Christopher Tolkien","Anales y textos tardíos sobre la lucha de los elfos en Beleriand.","9788445073049"],
     ["Los pueblos de la Tierra Media","J. R. R. Tolkien y Christopher Tolkien","Notas sobre las lenguas, los linajes y la historia de los habitantes de Arda.","9788445073599"]
+  ],
+  "Traspié y el Bufón":[
+    ["Fool’s Assassin","Robin Hobb","Una mensajera desaparecida abre una grieta en la vida doméstica de Traspié.","https://images-na.ssl-images-amazon.com/images/P/0553392425.01.L.jpg"],
+    ["Fool’s Quest","Robin Hobb","Un ataque a su hogar obliga al antiguo asesino a recurrir de nuevo a sus contactos.","https://images-na.ssl-images-amazon.com/images/P/0553392921.01.L.jpg"],
+    ["Assassin’s Fate","Robin Hobb","El viaje a Clerres acerca a los amigos a quienes llevan generaciones manipulando el futuro.","https://images-na.ssl-images-amazon.com/images/P/0553392956.01.L.jpg"]
+  ],
+  "Trilogía de la oscuridad":[
+    ["Nocturna","Guillermo del Toro y Chuck Hogan","Un avión aterriza en Nueva York con las luces apagadas y ningún pasajero responde.","https://images-na.ssl-images-amazon.com/images/P/0061558230.01.L.jpg"],
+    ["Oscura","Guillermo del Toro y Chuck Hogan","Un pequeño grupo intenta frenar una epidemia vampírica mientras la ciudad se desmorona.","https://images-na.ssl-images-amazon.com/images/P/0061558222.01.L.jpg"],
+    ["Eterna","Guillermo del Toro y Chuck Hogan","En un mundo privado de luz, la resistencia busca una debilidad en el origen de la plaga.","https://images-na.ssl-images-amazon.com/images/P/0007319525.01.L.jpg"]
   ],
   "Videojuegos y rol":[
     ["Especial Gadget The Legend of Zelda 40 Aniversario","Grupo V","Retrospectiva de las aventuras de Link y las transformaciones de Hyrule.","https://m.media-amazon.com/images/I/91g03+JtTYL._SX320_.jpg"],
@@ -2371,6 +2502,12 @@ const libraryIndex={
     ["Mortis","John French","Los titanes caminan sobre las ruinas de Terra hacia la línea de defensa imperial.","9788445018903"],
     ["El Halcón Guerrero","Chris Wraight","El Khan arriesga a sus jinetes para recuperar el puerto espacial.","9788445018972"],
     ["Ecos de la eternidad","Aaron Dembski-Bowden","Sanguinius sostiene la última puerta del Palacio frente a la marea de atacantes.","9788445021552"]
+  ],
+  "Warhammer · Asedio de Terra · Complementos":[
+    ["Sons of the Selenar","Graham McNeill","Una misión en la Luna pone a los Sisifeos tras un secreto de los laboratorios genéticos.","https://images-na.ssl-images-amazon.com/images/P/1789991021.01.L.jpg"],
+    ["Fury of Magnus","Graham McNeill","Magnus penetra en el Palacio Imperial para recuperar una parte perdida de sí mismo.","https://images-na.ssl-images-amazon.com/images/P/1789992915.01.L.jpg"],
+    ["Garro: Knight of Grey","James Swallow","Nathaniel Garro se enfrenta a su antiguo padre genético en una Terra arrasada.","https://images-na.ssl-images-amazon.com/images/P/1800262078.01.L.jpg"],
+    ["Era of Ruin","Varios autores","Ocho relatos exploran lo que queda del Imperio después del Asedio.","https://m.media-amazon.com/images/I/51r6TN3AEEL._SL500_.jpg"]
   ],
   "Warhammer · Asedio de Terra · El fin y la muerte":[
     ["The End and the Death: Volume I","Dan Abnett","El tiempo se rompe sobre Terra y el Emperador prepara el abordaje de la nave de Horus.","https://images-na.ssl-images-amazon.com/images/P/1804073377.01.L.jpg"],
@@ -2436,47 +2573,51 @@ const libraryIndex={
   "Warhammer 40.000 · Amos de la Noche":[
     ["Cazador de almas","Aaron Dembski-Bowden","Talos intenta mantener unida a una compañía de renegados atormentado por sus visiones.","https://images-na.ssl-images-amazon.com/images/P/8448003438.01.L.jpg"],
     ["Cosechador de sangre","Aaron Dembski-Bowden","La escasez de suministros obliga a los Amos de la Noche a pactar con los Corsarios Rojos.","https://cdn.agapea.com/Timun-Mas-Narrativa/Cosechador-de-sangre-i0n6950955.jpg"],
-    ["Acechante del vacío","Aaron Dembski-Bowden","Los cazadores se convierten en presa de los eldar de Ulthwé.",""]
+    ["Acechante del vacío","Aaron Dembski-Bowden","Los cazadores se convierten en presa de los eldar de Ulthwé.","https://images-na.ssl-images-amazon.com/images/P/1849701490.01.L.jpg"]
   ],
   "Warhammer 40.000 · Eisenhorn":[
     ["Xenos","Dan Abnett","Una persecución lleva al inquisidor Eisenhorn hasta un texto alienígena.","https://images-na.ssl-images-amazon.com/images/P/3453523660.01.L.jpg"],
     ["Malleus","Dan Abnett","Un desfile triunfal acaba en una matanza que amenaza la carrera del inquisidor.","9788448043728"],
     ["Hereticus","Dan Abnett","Un viejo enemigo obliga a Eisenhorn a emplear métodos que antes condenaba.","https://images-na.ssl-images-amazon.com/images/P/1781932948.01.L.jpg"],
-    ["El Magos","Dan Abnett","Un naturalista se cruza con la investigación más extraña del inquisidor.",""]
+    ["El Magos","Dan Abnett","Un naturalista se cruza con la investigación más extraña del inquisidor.","https://images-na.ssl-images-amazon.com/images/P/1784967025.01.L.jpg"]
   ],
   "Warhammer 40.000 · Fantasmas de Gaunt":[
-    ["Primero y Único","Dan Abnett","El coronel comisario Gaunt dirige a los supervivientes de Tanith en la Cruzada de los Mundos de Sabbat.",""],
+    ["Primero y Único","Dan Abnett","El coronel comisario Gaunt dirige a los supervivientes de Tanith en la Cruzada de los Mundos de Sabbat.","https://images-na.ssl-images-amazon.com/images/P/184154101X.01.L.jpg"],
     ["Hacedor de fantasmas","Dan Abnett","Los recuerdos de los exploradores revelan cómo se forjó su regimiento.","9788448043377"],
     ["Necrópolis","Dan Abnett","Una guerra entre colmenas atrapa a los Fantasmas en la defensa de Vervun.","9788448043384"],
     ["Guardia de honor","Dan Abnett","Gaunt debe evacuar las reliquias de una santa antes de la invasión.","9788448043650"],
-    ["Las armas de Tanith","Dan Abnett","El regimiento se entrena para combatir en ciudades suspendidas sobre nubes tóxicas.",""],
-    ["Acero puro","Dan Abnett","Una avanzada imperial queda aislada en las trincheras de Aexe Cardinal.",""],
+    ["Las armas de Tanith","Dan Abnett","El regimiento se entrena para combatir en ciudades suspendidas sobre nubes tóxicas.","https://images-na.ssl-images-amazon.com/images/P/0743443047.01.L.jpg"],
+    ["Acero puro","Dan Abnett","Una avanzada imperial queda aislada en las trincheras de Aexe Cardinal.","https://images-na.ssl-images-amazon.com/images/P/074344325X.01.L.jpg"],
     ["Santa Sabbat mártir","Dan Abnett","Los Fantasmas protegen a una mujer que afirma ser la santa reencarnada.","9788448034160"],
     ["General traidor","Dan Abnett","Una partida de infiltración entra en Gereon para silenciar a un oficial capturado.","9788448034177"],
-    ["Su última orden","Dan Abnett","Gaunt regresa de territorio enemigo bajo la sospecha de corrupción.",""],
+    ["Su última orden","Dan Abnett","Gaunt regresa de territorio enemigo bajo la sospecha de corrupción.","https://images-na.ssl-images-amazon.com/images/P/1844162389.01.L.jpg"],
     ["La armadura del desprecio","Dan Abnett","Los hombres de Tanith vuelven a Gereon en una campaña de liberación.","9788448044015"],
     ["Sólo en la muerte","Dan Abnett","La defensa de una fortaleza abandonada enfrenta a los soldados a sus recuerdos.","https://cdn.agapea.com/Timun-Mas-Narrativa/Solo-en-la-muerte-i0n1494692.jpg"],
-    ["Pacto de sangre","Dan Abnett","En retaguardia, un prisionero enemigo convierte el descanso en una cacería.",""],
+    ["Pacto de sangre","Dan Abnett","En retaguardia, un prisionero enemigo convierte el descanso en una cacería.","https://images-na.ssl-images-amazon.com/images/P/1844166929.01.L.jpg"],
     ["Salvation’s Reach","Dan Abnett","El regimiento recibe refuerzos para un asalto a una instalación secreta.","https://images-na.ssl-images-amazon.com/images/P/1849702047.01.L.jpg"],
-    ["Señor de la guerra","Dan Abnett","Gaunt regresa a una cruzada en la que han pasado años durante su ausencia.",""],
+    ["Señor de la guerra","Dan Abnett","Gaunt regresa a una cruzada en la que han pasado años durante su ausencia.","https://images-na.ssl-images-amazon.com/images/P/1784968145.01.L.jpg"],
     ["Anarch","Dan Abnett","Una batalla por Urdesh se libra también en el interior del regimiento.","https://images-na.ssl-images-amazon.com/images/P/1789990319.01.L.jpg"]
   ],
   "Warhammer 40.000 · Hermana Augusta":[
-    ["The Bloodied Rose","Danie Ware","La hermana Augusta regresa a un convento que ha dejado de responder a las llamadas de su orden.",""],
-    ["Wreck and Ruin","Danie Ware","Una inquisidora reclama los servicios de la escuadra de Augusta para una misión entre pecios.",""],
-    ["The Rose in Anger","Danie Ware","Las hermanas de la Rosa Ensangrentada vuelven al lugar de una misión que dejó demasiadas preguntas.",""],
+    ["The Bloodied Rose","Danie Ware","La hermana Augusta regresa a un convento que ha dejado de responder a las llamadas de su orden.","https://media.stc.wiki/images/a/ab/The_Bloodied_Rose_%282018_Black_Library_paperback%29_cover.jpg"],
+    ["Wreck and Ruin","Danie Ware","Una inquisidora reclama los servicios de la escuadra de Augusta para una misión entre pecios.","https://media.stc.wiki/images/2/2d/Wreck_and_Ruin_%282019_Black_Library_paperback%29_cover.jpg"],
+    ["The Rose in Anger","Danie Ware","Las hermanas de la Rosa Ensangrentada vuelven al lugar de una misión que dejó demasiadas preguntas.","https://images-na.ssl-images-amazon.com/images/S/compressed.photo.goodreads.com/books/1605388426i/55890432.jpg"],
     ["La rosa en la oscuridad","Danie Ware","Las hermanas de batalla de Augusta se enfrentan a una fe contaminada.","9788445018606"]
   ],
+  "Warhammer 40.000 · Inquisición · Bequin":[
+    ["Pariah","Dan Abnett","Beta Bequin, espía en una ciudad de secretos, se cruza con dos inquisidores rivales.","https://images-na.ssl-images-amazon.com/images/P/1849702012.01.L.jpg"],
+    ["Penitent","Dan Abnett","La búsqueda del Rey de Amarillo lleva a Beta más allá de los límites de la ciudad.","https://images-na.ssl-images-amazon.com/images/P/1800260385.01.L.jpg"]
+  ],
   "Warhammer 40.000 · Inquisición · Ravenor":[
-    ["Ravenor","Dan Abnett","Un inquisidor conectado a una silla blindada dirige una investigación sobre una droga de origen desconocido.",""],
+    ["Ravenor","Dan Abnett","Un inquisidor conectado a una silla blindada dirige una investigación sobre una droga de origen desconocido.","https://images-na.ssl-images-amazon.com/images/P/1844160734.01.L.jpg"],
     ["Ravenor Returned","Dan Abnett","La célula de Ravenor opera en secreto para seguir la pista de un complot en Eustis Majoris.","https://images-na.ssl-images-amazon.com/images/P/1844161854.01.L.jpg"],
     ["Ravenor Rogue","Dan Abnett","El inquisidor desobedece a sus superiores para perseguir a un enemigo a través del tiempo.","https://images-na.ssl-images-amazon.com/images/P/1784965715.01.L.jpg"]
   ],
   "Warhammer 40.000 · Lobo Espacial":[
     ["Lobo espacial","William King","El joven Ragnar cambia las guerras tribales de Fenris por las pruebas del Colmillo.","9788448043551"],
     ["La garra de Ragnar","William King","El novicio parte en busca de una reliquia que podría detener una plaga.","9788448043810"],
-    ["Cazador de grises","William King","Ragnar defiende un mundo sagrado frente a los Mil Hijos.",""],
-    ["El lobo solitario","William King","Un destierro a Terra coloca a Ragnar al servicio de una familia de navegantes.",""],
+    ["Cazador de grises","William King","Ragnar defiende un mundo sagrado frente a los Mil Hijos.","https://images-na.ssl-images-amazon.com/images/P/1844160246.01.L.jpg"],
+    ["El lobo solitario","William King","Un destierro a Terra coloca a Ragnar al servicio de una familia de navegantes.","https://images-na.ssl-images-amazon.com/images/P/1844160211.01.L.jpg"],
     ["Hijos de Fenris","Lee Lightner","Una misión compartida con los Ángeles Oscuros despierta antiguas rivalidades.","9788448044046"],
     ["Wolf’s Honour","Lee Lightner","Ragnar persigue una reliquia perdida para reparar su deshonra.","https://images-na.ssl-images-amazon.com/images/P/184416389X.01.L.jpg"]
   ],
@@ -2493,8 +2634,8 @@ const libraryIndex={
     ["Perturabo: El Martillo de Olympia","Guy Haley","Una campaña contra los hrud revela las heridas del señor de los Guerreros de Hierro.","9788445018927"],
     ["Lorgar: Bearer of the Word","Gav Thorpe","Kor Phaeron recuerda la educación religiosa del niño que encontró en Colchis.","https://images-na.ssl-images-amazon.com/images/P/1784966088.01.L.jpg"],
     ["Fulgrim: The Palatine Phoenix","Josh Reynolds","Fulgrim pretende conquistar un mundo con solo siete guerreros a su lado.","https://images-na.ssl-images-amazon.com/images/P/1784966231.01.L.jpg"],
-    ["Ferrus Manus: The Gorgon of Medusa","David Guymer","El primarca de las Manos de Hierro quiere demostrar que merece dirigir la Cruzada.",""],
-    ["Jaghatai Khan: Warhawk of Chogoris","Chris Wraight","El señor de las estepas busca un lugar para los suyos en el Imperio.",""],
+    ["Ferrus Manus: The Gorgon of Medusa","David Guymer","El primarca de las Manos de Hierro quiere demostrar que merece dirigir la Cruzada.","https://m.media-amazon.com/images/I/51dQVkbwtOL._SL500_.jpg"],
+    ["Jaghatai Khan: Warhawk of Chogoris","Chris Wraight","El señor de las estepas busca un lugar para los suyos en el Imperio.","https://images-na.ssl-images-amazon.com/images/P/1784967254.01.L.jpg"],
     ["Vulkan: Lord of Drakes","David Annandale","Vulkan lucha por reunir a los hijos de Nocturne con los veteranos de Terra.","https://cdn.agapea.com/GAMESTAR/Vulkan-Lord-of-Drakes-i0n17947528.jpg"],
     ["Corax: Lord of Shadows","Guy Haley","Corax intenta liberar una población sin convertirse en otro de sus tiranos.","https://images-na.ssl-images-amazon.com/images/P/1784968730.01.L.jpg"],
     ["Angron: Slave of Nuceria","Ian St. Martin","Los Devoradores de Mundos discuten si deben imitar los implantes de su padre.","https://images-na.ssl-images-amazon.com/images/P/1784969036.01.L.jpg"],
@@ -2508,16 +2649,16 @@ const libraryIndex={
   "Warhammer 40.000 · Ultramarines":[
     ["El portador de la noche","Graham McNeill","Uriel Ventris investiga una rebelión que amenaza con despertar una entidad ancestral.","https://images-na.ssl-images-amazon.com/images/P/8448043758.01.L.jpg"],
     ["Guerreros de Ultramar","Graham McNeill","Una flota tiránida pone a prueba la obediencia de Ventris al códice.","9788448043834"],
-    ["Cielo muerto, sol negro","Graham McNeill","Dos exiliados se internan en el mundo forja de los Guerreros de Hierro.",""],
-    ["Campo de muerte","Graham McNeill","El regreso de los exiliados tropieza con una guerra civil en Salinas.",""],
+    ["Cielo muerto, sol negro","Graham McNeill","Dos exiliados se internan en el mundo forja de los Guerreros de Hierro.","9788448043872"],
+    ["Campo de muerte","Graham McNeill","El regreso de los exiliados tropieza con una guerra civil en Salinas.","https://images-na.ssl-images-amazon.com/images/P/1844165620.01.L.jpg"],
     ["Coraje y honor","Graham McNeill","Los tau disputan a los Ultramarines un planeta que Ventris ya había defendido.","9788448044497"],
-    ["La deuda del capítulo","Graham McNeill","La invasión de Ultramar enfrenta otra vez a Ventris con Honsou.",""],
+    ["La deuda del capítulo","Graham McNeill","La invasión de Ultramar enfrenta otra vez a Ventris con Honsou.","https://images-na.ssl-images-amazon.com/images/P/1844167143.01.L.jpg"],
     ["The Swords of Calth","Graham McNeill","Ventris afronta su primera campaña como primaris ante una amenaza necrona.","https://images-na.ssl-images-amazon.com/images/P/1789998085.01.L.jpg"]
   ],
   "Warhammer 40.000 · Warhammer Crime":[
     ["Linajes","Chris Wraight","En Varangantua, el agente Zidarov descubre cuánto vale la sangre al investigar una desaparición.","9788445011706"],
     ["Flesh and Steel","Guy Haley","Un agente y una investigadora del Mechanicus deben aclarar un asesinato entre dos jurisdicciones.","https://images-na.ssl-images-amazon.com/images/P/1789991951.01.L.jpg"],
-    ["Grim Repast","Marc Collins","El investigador Quillon Drask persigue a un asesino que mutila a sus víctimas en los barrios de Varangantua.",""],
+    ["Grim Repast","Marc Collins","El investigador Quillon Drask persigue a un asesino que mutila a sus víctimas en los barrios de Varangantua.","https://images-na.ssl-images-amazon.com/images/P/1800260210.01.L.jpg"],
     ["The Wraithbone Phoenix","Alec Worley","Dos desertores se lanzan a la búsqueda de un tesoro entre las bandas de una ciudad colmena.","https://images-na.ssl-images-amazon.com/images/P/1800262140.01.L.jpg"],
     ["The King of the Spoil","Jonathan D. Beer","Una informante investiga el vacío de poder que deja la muerte de un jefe criminal.","https://images-na.ssl-images-amazon.com/images/P/1800262027.01.L.jpg"]
   ]
@@ -2536,6 +2677,134 @@ function sameVolume(entry,b){
   if(original&&terms(b.title)===terms(original.title)&&(!b.author||terms(b.author)===terms(original.author)))return true;
   return bookKey(entry.title)===bookKey(b.title)&&(!b.author||terms(b.author)===terms(entry.author));
 }
+function codexShelf(b){
+  const s=b.series;
+  if(/^(One Piece|Dragon Ball|The Legend of Zelda)/.test(s))return 'Manga';
+  if(/^(Cómic|Marvel|Invencible|Novela gráfica|Predicador|Savage Dragon)/.test(s)||b.title==='Arena blanca')return 'Cómic';
+  if(s==='Ensayo y memorias'){
+    if(/software|cuántica|solidity|rust/i.test(b.title))return 'Informática';
+    if(/capitalista|Wall Street|Web3|Bitcoin/.test(b.title))return 'Economía';
+    return 'Ensayo y memorias';
+  }
+  if(s==='Videojuegos y rol')return s;
+  if(!b.position)return 'Otros de mi lista';
+  return 'Narrativa';
+}
+function genresOf(b){
+  const s=b.series,t=b.title,genres=[];
+  if(/^(La Primera Ley|El Imperio Roto|La guerra de la amapola|Malaz|Warhammer|El imperio del vampiro|Hermanos de sangre|Predicador)/.test(s)||/^(Los diablos|Crossed)/.test(t))genres.push('Grimdark');
+  if(/^(Trilogía de la oscuridad|El imperio del vampiro|Predicador)/.test(s)||/^(It$|Hellboy|Crossed|Entre dos fuegos|Carmilla|Drácula|Frankenstein|Cementerio de animales|Guerra mundial Z|Todos los demonios)/.test(t))genres.push('Terror');
+  if(/^(Warhammer|The Expanse|Amanecer Rojo|Fundación|Dune|Crónicas de Dune|Los cantos|Visión ciega|Recomendaciones|La Tierra Fragmentada|La Jerarquía|Invencible)/.test(s)||/^(El marciano|Proyecto Hail Mary|Artemisa|1984|La carretera|La larga marcha|Frankenstein|Guerra mundial Z|Trilogía Fundación|Ómnibus de Dune)/.test(t))genres.push('Ciencia ficción');
+  if(/^(Miren Triggs|La sombra del leviatán|Warhammer 40.000 · (Warhammer Crime|Eisenhorn|Inquisición))/.test(s)||t.startsWith('La chica de nieve'))genres.push('Misterio');
+  if(/^(Cosmere|Añoranzas|Canción|Carl |Crepúsculo|Crónicas de la Dragonlance|El (elfo|imperio|legado|valle|Vatídico|Profeta|Imperio)|Harry Potter|Hermanos|La (guerra|Jerarquía|Primera|rueda|sombra|Tierra)|Lankhmar|Las (raíces|leyes)|Los (magos|fieles)|Malaz|Terramar|Tierra Media|Sendas|Leyendas|Traspié|Crónicas de las Tierras|One Piece|Dragon Ball|The Legend|Cómic)/.test(s)||/^(Los diablos|Entre dos fuegos|Ómnibus (Crónicas|El elfo)|Los libros de Terramar|Hermanos de sangre|La Primera Ley|La guerra de la amapola|Las raíces del caos|Crepúsculo)/.test(t))genres.push('Fantasía');
+  return genres;
+}
+// Cada etapa referencia la colección y, opcionalmente, posiciones empezando en uno.
+const routes={
+  'Cosmere':[
+    ['Primera era','Cosmere · Nacidos de la Bruma',[1,2,3]],
+    ['Sel y Nalthis','Cosmere · Otros mundos',[1,2]],
+    ['Opcional · Relatos antes de la segunda era','Cosmere · Relatos',[1,2,3,4,5]],
+    ['Segunda era','Cosmere · Nacidos de la Bruma',[4,5,6]],
+    ['Opcional · Después de Brazales de Duelo','Cosmere · Nacidos de la Bruma',[8]],
+    ['Opcional · El periódico de Elendel','Cosmere · Relatos',[6]],
+    ['Cierre de la segunda era','Cosmere · Nacidos de la Bruma',[7]],
+    ['Roshar · Con novelas cortas intercaladas','Cosmere · El Archivo de las Tormentas'],
+    ['Otros mundos','Cosmere · Otros mundos',[4,5,6,7,8]],
+    ['Antología opcional · Reúne varios de los relatos anteriores','Cosmere · Otros mundos',[3]]],
+  'Malaz':[['Empieza por los diez de Erikson','Malaz · El Libro de los Caídos'],['Frentes paralelos','Malaz · El Imperio'],['Secuelas','Malaz · Testigo'],['Precuela · El origen del Imperio','Malaz · El camino a la ascendencia'],['Precuela · Los tiste','Malaz · Kharkanas'],['Opcional · Humor macabro','Malaz · Bauchelain y Korbal Espita']],
+  'La rueda del tiempo':[['El viaje desde Dos Ríos','La rueda del tiempo',[2,3,4,5,6,7,8,9,10,11]],['Precuela opcional · Después del décimo','La rueda del tiempo',[1]],['La Última Batalla','La rueda del tiempo',[12,13,14,15]]],
+  'La Primera Ley':[['Trilogía original','La Primera Ley',[1,2,3]],['Novelas independientes conectadas','La Primera Ley',[4,5,6]],['Relatos opcionales','La Primera Ley',[7]],['La era de la locura','La Primera Ley',[8,9,10]],['Epílogo opcional','La Primera Ley',[11]]],
+  'Tierra Media':[['El viaje de Bilbo y la Guerra del Anillo','Tierra Media · El Señor de los Anillos',[1,2,3,4]],['Las edades anteriores','Tierra Media · El Señor de los Anillos',[5,6,7,8,9,10]],['Opcional · Archivo de borradores','Tierra Media · Historia de la Tierra Media'],['Opcional · Para profundizar','Tierra Media · Estudios y poemas']],
+  'Warhammer · Herejía y Asedio':[['La rebelión de Horus','Warhammer · La Herejía de Horus'],['El cerco','Warhammer · Asedio de Terra',[1,2,3]],['Opcional · La Luna','Warhammer · Asedio de Terra · Complementos',[1]],['El Palacio','Warhammer · Asedio de Terra',[4]],['Opcional · Magnus','Warhammer · Asedio de Terra · Complementos',[2]],['La batalla por Terra','Warhammer · Asedio de Terra',[5,6,7]],['Opcional · Garro','Warhammer · Asedio de Terra · Complementos',[3]],['El fin y la muerte','Warhammer · Asedio de Terra · El fin y la muerte'],['Epílogo opcional','Warhammer · Asedio de Terra · Complementos',[4]]],
+  'Warhammer · Inquisición':[['Eisenhorn','Warhammer 40.000 · Eisenhorn',[1,2,3]],['Ravenor','Warhammer 40.000 · Inquisición · Ravenor'],['Bequin','Warhammer 40.000 · Inquisición · Bequin',[1]],['Interludio','Warhammer 40.000 · Eisenhorn',[4]],['Regreso a Bequin','Warhammer 40.000 · Inquisición · Bequin',[2]]],
+  'Dune':[['Frank Herbert','Crónicas de Dune'],['Continuación opcional','Dune · Continuación']],
+  'Drizzt':['El elfo oscuro','El valle del Viento Helado','El legado del drow','Sendas de tinieblas'],
+  'Dragonlance':['Crónicas de la Dragonlance','Leyendas de la Dragonlance'],
+  'Robin Hobb · Los Seis Ducados':['El Vatídico','Las leyes del mar','El Profeta Blanco','Crónicas de las Tierras de la Lluvia','Traspié y el Bufón'],
+  'Harry Potter':[['Los siete cursos','Harry Potter',[1,2,3,4,5,6,7]],['Teatro opcional','Harry Potter',[8]],['Opcional · Lecturas de Hogwarts','Harry Potter · Biblioteca de Hogwarts'],['Opcional · Guiones de cine','Harry Potter · Guiones de Animales fantásticos']],
+  'El problema de los tres cuerpos':[['Trilogía de Cixin Liu','Recomendaciones del Magos',[4,6,7]]],
+  'Peregrina':[['Los viajes de Becky Chambers','Recomendaciones del Magos',[2,8,9,10]]]
+};
+for(const [name,books] of Object.entries(libraryIndex)){
+  if(books.length>1&&!/^(Clásicos|Ensayo|Cómic|Lecturas independientes|Videojuegos|Ómnibus|Recomendaciones|Novela gráfica|Charles Bukowski|Warhammer 40.000 · Mundos)/.test(name)&&!Object.values(routes).some(stages=>stages.some(r=>(Array.isArray(r)?r[1]:r)===name)))routes[name]=[name];
+}
+function routeStages(name){
+  return routes[name].map(stage=>{
+    const [label,series,numbers]=typeof stage==='string'?[stage,stage]:stage;
+    const items=codexBooks.filter(b=>b.series===series);
+    return {label,items:numbers?numbers.map(n=>items[n-1]):items};
+  });
+}
+const routeIndex=new Map();
+function indexRoutes(){
+  routeIndex.clear();
+  for(const name of Object.keys(routes)){
+    const books=routeStages(name).flatMap(stage=>stage.items);
+    books.forEach((book,i)=>routeIndex.set(book,{name,i}));
+  }
+}
+function routeFor(book){return routeIndex.get(book)?.name}
+function drawRoute(){
+  let count=0,read=0;
+  const stages=routeStages($('#routeName').value);
+  $('#stacks').innerHTML=stages.map(({label,items})=>`<section><h3>${esc(label)}</h3><div class="trail">${items.map(b=>{
+    const status=b.inPlan?.status;
+    if(status==='leido')read++;
+    return `<button type="button" class="folioBook" data-folio="${codexBooks.indexOf(b)}"><b>${++count}</b>${codexArt(b)}<strong>${esc(b.title)}</strong><small>${status==='leido'?'✓ Leído':status==='leyendo'?'Leyendo':status?'En lista':'Ver ficha'}</small></button>`;
+  }).join('')}</div></section>`).join('');
+  $('#lexCount').textContent=`Orden sugerido · ${read} de ${count} fichas leídas en esta lista`;
+  $('#turnPage').hidden=true;
+  hydrateImages();
+}
+function showRoutes(open,name){
+  $('#routeName').hidden=!open;
+  $('#lexTools').hidden=open;
+  $('#recommend').hidden=open;
+  $('#guideMode').textContent=open?'Volver al catálogo':'Guías de lectura';
+  $('#guideMode').setAttribute('aria-pressed',String(open));
+  $('#stacks').classList.toggle('guided',open);
+  if(name)$('#routeName').value=name;
+  drawIndexPage();
+  if(open)$('#routeName').focus();
+}
+const routePicker=$('#routeName');
+for(const name of Object.keys(routes).sort((a,b)=>a.localeCompare(b,'es')))routePicker.add(new Option(name,name));
+routePicker.value='Cosmere';
+routePicker.onchange=drawRoute;
+$('#guideMode').onclick=()=>showRoutes(routePicker.hidden);
+function inShelf(b){
+  return (!$('#shelf').value||codexShelf(b)===$('#shelf').value)&&(!$('#genre').value||genresOf(b).includes($('#genre').value));
+}
+function inSelection(b){
+  switch($('#membership').value){
+    case 'out':return !b.inPlan;
+    case 'in':return !!b.inPlan;
+    case 'first':return routeIndex.get(b)?.i===0;
+    case 'owned':return b.inPlan?.owned;
+    case 'read':return b.inPlan?.status==='leido';
+    case 'unread':return b.inPlan?.status!=='leido';
+    default:return true;
+  }
+}
+let lexMatches=[],lastPick=null;
+function recommendBook(){
+  const pool=lexMatches.map(i=>codexBooks[i]).filter(b=>!b.inPlan);
+  if(!pool.length){modal('Indulto inquisitorial','<p>No hay obras fuera de tu lista con estos filtros. Prueba otra selección.</p>');return}
+  const first=new Map();
+  for(const b of pool){
+    const path=routeIndex.get(b),key=path?.name||b;
+    if(!first.has(key)||path.i<routeIndex.get(first.get(key)).i)first.set(key,b);
+  }
+  const options=[...first.values()].filter(b=>first.size===1||b!==lastPick);
+  const item=options[Math.floor(Math.random()*options.length)];
+  lastPick=item;
+  const path=routeIndex.get(item);
+  const reason=path?.i===0?'Empieza por aquí para explorar '+path.name+'.':
+    path?'Primera obra disponible en tu selección de '+path.name+'.':
+    'Hallazgo del archivo de '+(genresOf(item)[0]||codexShelf(item)).toLowerCase()+'.';
+  showFolio(item,reason,first.size>1);
+}
 function loadIndex(){
   codexBooks=folios.map(item=>{
     const inPlan=state.books.find(b=>sameVolume(item,b));
@@ -2547,27 +2816,34 @@ function loadIndex(){
     codexBooks.push({...b,series:'Otros libros de esta lista',inPlan:b,
       blurb:[block?.name,b.edition,b.pages?b.pages+' páginas':'',b.notes].filter(Boolean).join(' · ')});
   }
+  indexRoutes();
+  fillCycles();
+  drawIndexPage();
+}
+function fillCycles(){
   const cycle=$('#cycle'),old=cycle.value;
-  cycle.replaceChildren(new Option('Todas las colecciones',''),...['Cosmere','Malaz','Warhammer','Marvel','Tierra Media','Harry Potter'].map(g=>new Option(g+' · Todo','all:'+g)),new Option('En esta lista','plan'),new Option('Fuera de esta lista','new'));
-  const series=new Set(codexBooks.map(b=>b.series));
+  const series=new Set(codexBooks.filter(inShelf).map(b=>b.series));
+  cycle.replaceChildren(new Option('Todas las colecciones',''),...['Cosmere','Malaz','Warhammer','Marvel','Tierra Media','Harry Potter'].filter(g=>[...series].some(name=>name.startsWith(g))).map(g=>new Option(g+' · Todo','all:'+g)));
   for(const name of [...series].sort((a,b)=>a.localeCompare(b,'es')))cycle.add(new Option(name,name));
   if([...cycle.options].some(o=>o.value===old))cycle.value=old;
-  drawIndexPage();
 }
 function codexArt(b){
   const source=b.inPlan&&(b.inPlan.coverId||b.inPlan.coverUrl||b.inPlan.realCover===false)?b.inPlan:b;
   return '<span class="lexArt">'+displayCover(source)+'</span>';
 }
 function drawIndexPage(){
+  if(!routePicker.hidden)return drawRoute();
   const query=terms($('#lexQuery').value),scope=$('#cycle').value;
   const results=[];
   codexBooks.forEach((b,i)=>{
-    if(scope==='plan'?!b.inPlan:scope==='new'?!!b.inPlan:scope.startsWith('all:')?!b.series.startsWith(scope.slice(4)):scope&&scope!==b.series)return;
+    if(!inShelf(b)||!inSelection(b))return;
+    if(scope.startsWith('all:')?!b.series.startsWith(scope.slice(4)):scope&&scope!==b.series)return;
     const search=terms([b.title,b.author,b.series,b.blurb,b.inPlan?.title,DEFAULT_BOOKS[b.base-1]?.title,
       b.series.includes('Primarcas')?'primarchs primarca':'' ,b.series.includes('Tierra Media')?'Tolkien Tierra Media Señor de los Anillos':'',b.series.includes('Nacidos')?'Mistborn':''].join(' '));
     if(query&&!query.split(' ').every(s=>search.includes(s)))return;
     results.push(i);
   });
+  lexMatches=results;
   const pages=Math.ceil(results.length/leafSize);
   lexPage=Math.max(0,Math.min(lexPage,pages-1));
   $('#lexCount').textContent=results.length?`${results.length} obras · Pulsa una portada para consultar la ficha.`:'Sin coincidencias. Prueba otro título o colección.';
@@ -2582,7 +2858,8 @@ function drawIndexPage(){
   hydrateImages();
 }
 function filterCodex(series){
-  $('#lexQuery').value='';$('#cycle').value=series;lexPage=0;drawIndexPage();
+  for(const field of document.querySelectorAll('#lexTools input,#lexTools select'))field.value='';
+  fillCycles();$('#cycle').value=series;lexPage=0;showRoutes(false);
 }
 function browse(open){
   if(open)mission(false);
@@ -2595,7 +2872,9 @@ function browse(open){
 window.addEventListener('hashchange',()=>{if(location.hash==='#codex')browse(true)});
 $('#lexTab').onclick=()=>browse($('#codex').hidden);
 $('#exitCodex').onclick=()=>{browse(false);$('#lexTab').focus()};
-$('#recommend').onclick=()=>filterCodex('Recomendaciones del Magos');
+$('#recommend').onclick=recommendBook;
+$('#shelf').onchange=$('#genre').onchange=()=>{fillCycles();lexPage=0;drawIndexPage()};
+$('#membership').onchange=()=>{lexPage=0;drawIndexPage()};
 $('#clearLex').onclick=()=>filterCodex('');
 $('#cycle').onchange=$('#lexQuery').oninput=()=>{lexPage=0;drawIndexPage()};
 function turnLex(delta){
@@ -2608,18 +2887,28 @@ $('#nextLex').onclick=()=>turnLex(1);
 $('#stacks').onclick=e=>{
   const button=e.target.closest('[data-folio]');
   if(!button)return;
-  const item=codexBooks[Number(button.dataset.folio)];
+  showFolio(codexBooks[Number(button.dataset.folio)]);
+};
+function showFolio(item,reason='',more=false){
+  const route=routeFor(item);
   modal(item.title,`<div class="synopsis">
+    ${reason?'<div class="edict">⚠ Herejía bibliográfica<br><small>¿Otra lectura, adepto? '+esc(reason)+'</small></div>':''}
     <small>${esc(item.series)}${item.position?' · '+item.position:''}</small>
+    <small>${esc([codexShelf(item),...genresOf(item)].join(' · '))}</small>
     ${codexArt(item)}<strong>${esc(item.author)}</strong>
     <p>${esc(item.blurb)}</p>
-    <div class="lexActions"><button type="button" id="seeCycle">Ver colección</button>
+    <div class="lexActions">
+    ${more?'<button type="button" id="another">Otra herejía</button>':''}
+    ${route?'<button type="button" id="seeGuide">Ver guía</button>':''}
+    <button type="button" id="seeCycle">Ver colección</button>
     ${item.inPlan?'<small>✦ Ya está en esta lista</small>':`<button type="button" class="primary" id="planBook">${order?'Proponer a la Cofradía':'Añadir a mi lista'}</button>`}</div></div>`);
   hydrateImages();
   if(!dialog.querySelector('.lexArt img')){
     const note=document.createElement('small');note.textContent='Cubierta ilustrada del Codex';
     dialog.querySelector('.lexArt').after(note);
   }
+  if(more){$('#another').onclick=recommendBook;$('#another').focus();dialog.scrollTop=0}
+  if(route)$('#seeGuide').onclick=()=>{dialog.close();showRoutes(true,route)};
   $('#seeCycle').onclick=()=>{dialog.close();filterCodex(item.series);$('#cycle').focus()};
   if(!item.inPlan)$('#planBook').onclick=()=>{
     const {title,author,coverUrl}=item;

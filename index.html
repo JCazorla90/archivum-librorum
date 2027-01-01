@@ -881,6 +881,10 @@ dialog .chooseCover{margin-bottom:12px}
 #folio:has(.hearing) #heading{color:#ffda90;font-size:clamp(19px,4vw,27px)}
 #folio:has(.hearing) button{color:#f6e5c4;background:#321f20;border-color:#a57b45}
 .hearing{display:grid;grid-template-columns:29% minmax(0,1fr);align-items:center;gap:18px;margin:16px 0 22px;overflow-wrap:anywhere}
+.censure{display:grid;grid-template-columns:58px minmax(0,1fr);align-items:center;text-align:left;gap:12px;border-block:3px double var(--gold);padding:9px 0;margin:6px 0 14px;overflow-wrap:anywhere}
+.censure svg{width:100%;height:auto}
+.censure b{display:block;color:var(--red);font:600 16px var(--display)}
+#folio .censure p{font:18px/1.16 'EB Garamond',Georgia,serif;margin:3px 0 0}
 .hearing svg{width:100%;height:auto}
 .hearing .lens{filter:drop-shadow(0 0 4px red)}
 .hearing small{letter-spacing:.18em;color:#e99984;font:12px 'JetBrains Mono',monospace}
@@ -2788,24 +2792,45 @@ function inSelection(b){
   }
 }
 let lexMatches=[],lastPick=null;
-function recommendBook(){
-  const pool=lexMatches.map(i=>codexBooks[i]).filter(b=>!b.inPlan);
+function censure(){
+  const pending=state.books.filter(b=>b.status==='pendiente');
+  if(!pending.length)return '';
+  const count=pending.length,owned=pending.filter(b=>b.owned).length;
+  const backlog=count===1?'un libro pendiente':count+' libros pendientes';
+  const lines=[
+    'Tienes '+backlog+' y ya buscas otro. ¿Tu plan de lectura es hereditario?',
+    'Constan '+backlog+'. ¿Piensas leerlos tú o ya has solicitado refuerzos a los Astartes?',
+    'Con '+backlog+', ¿aún te atreves a decir «es que estaba de oferta»?'
+  ];
+  if(owned){
+    const waiting=pending.find(b=>b.owned);
+    lines.push('Tienes '+backlog+'. «'+esc(waiting.title)+'» ya está en tu estantería. ¿Esperas que se lea solo?');
+  }
+  if(count>=20)lines.push('He contado '+backlog+'. El servocráneo ha pedido el traslado a un frente más tranquilo.');
+  if(order)lines.push('Hermano, tienes '+backlog+'. Deja de llamar «misión conjunta» a tus compras.');
+  return `<div class="censure">${$('#portrait').innerHTML}<div><b>Inquisidor Varek Thorne</b><p>${lines[Math.floor(Math.random()*lines.length)]}</p></div></div>`;
+}
+function recommendBook(automatic=false){
+  if(!automatic)nextTemptation=Math.max(nextTemptation,Date.now()+300000);
+  const pool=($('#codex').hidden?codexBooks:lexMatches.map(i=>codexBooks[i])).filter(b=>!b.inPlan);
+  if(automatic&&!pool.length)return false;
   if(!pool.length){modal('Indulto inquisitorial','<p>No hay obras fuera de tu lista con estos filtros. Prueba otra selección.</p>');return}
   const first=new Map();
   for(const b of pool){
     const path=routeIndex.get(b),key=path?.name||b;
     if(!first.has(key)||path.i<routeIndex.get(first.get(key)).i)first.set(key,b);
   }
-  const options=[...first.values()].filter(b=>first.size===1||b!==lastPick);
+  const options=[...first.values()].filter(b=>first.size===1||b.title!==lastPick);
   const item=options[Math.floor(Math.random()*options.length)];
-  lastPick=item;
+  lastPick=item.title;
   const path=routeIndex.get(item);
   const reason=path?.i===0?'Empieza por aquí para explorar '+path.name+'.':
     path?'Primera obra disponible en tu selección de '+path.name+'.':
     'Hallazgo del archivo de '+(genresOf(item)[0]||codexShelf(item)).toLowerCase()+'.';
   showFolio(item,reason,first.size>1);
+  return true;
 }
-function loadIndex(){
+function prepareIndex(){
   codexBooks=folios.map(item=>{
     const inPlan=state.books.find(b=>sameVolume(item,b));
     return {...item,inPlan};
@@ -2817,6 +2842,9 @@ function loadIndex(){
       blurb:[block?.name,b.edition,b.pages?b.pages+' páginas':'',b.notes].filter(Boolean).join(' · ')});
   }
   indexRoutes();
+}
+function loadIndex(){
+  prepareIndex();
   fillCycles();
   drawIndexPage();
 }
@@ -2872,7 +2900,7 @@ function browse(open){
 window.addEventListener('hashchange',()=>{if(location.hash==='#codex')browse(true)});
 $('#lexTab').onclick=()=>browse($('#codex').hidden);
 $('#exitCodex').onclick=()=>{browse(false);$('#lexTab').focus()};
-$('#recommend').onclick=recommendBook;
+$('#recommend').onclick=()=>recommendBook();
 $('#shelf').onchange=$('#genre').onchange=()=>{fillCycles();lexPage=0;drawIndexPage()};
 $('#membership').onchange=()=>{lexPage=0;drawIndexPage()};
 $('#clearLex').onclick=()=>filterCodex('');
@@ -2892,12 +2920,13 @@ $('#stacks').onclick=e=>{
 function showFolio(item,reason='',more=false){
   const route=routeFor(item);
   modal(item.title,`<div class="synopsis">
-    ${reason?'<div class="edict">⚠ Herejía bibliográfica<br><small>¿Otra lectura, adepto? '+esc(reason)+'</small></div>':''}
+    ${reason?'<div class="edict">⚠ Herejía bibliográfica<br><small>'+esc(reason)+'</small></div>'+censure():''}
     <small>${esc(item.series)}${item.position?' · '+item.position:''}</small>
     <small>${esc([codexShelf(item),...genresOf(item)].join(' · '))}</small>
     ${codexArt(item)}<strong>${esc(item.author)}</strong>
     <p>${esc(item.blurb)}</p>
     <div class="lexActions">
+    ${reason?'<button type="button" data-action="close">Resistir la tentación</button>':''}
     ${more?'<button type="button" id="another">Otra herejía</button>':''}
     ${route?'<button type="button" id="seeGuide">Ver guía</button>':''}
     <button type="button" id="seeCycle">Ver colección</button>
@@ -2907,9 +2936,10 @@ function showFolio(item,reason='',more=false){
     const note=document.createElement('small');note.textContent='Cubierta ilustrada del Codex';
     dialog.querySelector('.lexArt').after(note);
   }
-  if(more){$('#another').onclick=recommendBook;$('#another').focus();dialog.scrollTop=0}
-  if(route)$('#seeGuide').onclick=()=>{dialog.close();showRoutes(true,route)};
-  $('#seeCycle').onclick=()=>{dialog.close();filterCodex(item.series);$('#cycle').focus()};
+  if(more)$('#another').onclick=()=>recommendBook();
+  if(reason){dialog.querySelector('[data-action="close"]').focus({preventScroll:true});dialog.scrollTop=0}
+  if(route)$('#seeGuide').onclick=()=>{dialog.close();if($("#codex").hidden)browse(true);showRoutes(true,route)};
+  $('#seeCycle').onclick=()=>{dialog.close();if($("#codex").hidden)browse(true);filterCodex(item.series);$('#cycle').focus()};
   if(!item.inPlan)$('#planBook').onclick=()=>{
     const {title,author,coverUrl}=item;
     editBook(null,null,{title,author,coverUrl,realCover:!!coverUrl});
@@ -3795,7 +3825,7 @@ function editBook(old,category,seed={}){
   const field=(k,label,attrs='')=>`<label>${label}<input name="${k}" value="${esc(b[k])}" ${attrs}></label>`;
   const select=(k,label,options)=>`<label>${label}<select name="${k}">${options.map(([v,s])=>`<option value="${esc(v)}" ${b[k]===v?'selected':''}>${esc(s)}</option>`).join('')}</select></label>`;
   const box=(k,label)=>`<label><input type="checkbox" name="${k}" ${b[k]?'checked':''}> ${label}</label>`;
-  modal(old?'Editar libro':'Añadir libro',`${order?"<p>Título, autor, edición, bloque, código, páginas, alerta, notas, enlace, precio y portada se comparten con tu compañero.</p>":""}<div class="fetchBook"><label>Enlace de compra<input type="url" name="shopUrl" value="${esc(b.shopUrl)}" placeholder="Pega la URL de la ficha del libro" maxlength="2048"></label><button type="button" id="getBook">Consultar</button>
+  modal(old?'Editar libro':'Añadir libro',`${old?'':censure()}${order?"<p>Título, autor, edición, bloque, código, páginas, alerta, notas, enlace, precio y portada se comparten con tu compañero.</p>":""}<div class="fetchBook"><label>Enlace de compra<input type="url" name="shopUrl" value="${esc(b.shopUrl)}" placeholder="Pega la URL de la ficha del libro" maxlength="2048"></label><button type="button" id="getBook">Consultar</button>
 <label>Precio (€)<input type="number" step="0.01" min="0" max="99999.99" name="price" value="${esc(b.price)}" placeholder="Opcional"></label>
 <small id="shopResult" role="status">Consulta automática al pegar una ficha de Casa del Libro, Agapea, Planeta, Buscalibre, Fnac o Amazon España.</small></div>
 <input type="hidden" name="coverUrl" value="${esc(coverURL(b.coverUrl))}"><input type="hidden" name="realCover" value="${b.realCover?'1':'0'}">
@@ -3862,6 +3892,7 @@ function editBook(old,category,seed={}){
     toast('Libro guardado');
   });
   const form=dialog.querySelector('form').elements;
+  if(!old)dialog.scrollTop=0;
   setupBookExtras(b,form);
   form.newGroup.oninput=()=>form.newGroup.setCustomValidity('');
   function pageLimit(){
@@ -4467,6 +4498,30 @@ function hearing(days,tech=false){
     };
   });
 }
+// Una recomendación espontánea como máximo cada 24 horas en este navegador.
+const temptationKey='archivum.ultima-tentacion';
+let nextTemptation=Date.now()+30000+Math.random()*90000;
+let lastActivity=Date.now();
+for(const event of ['pointerdown','keydown','scroll']){
+  document.addEventListener(event,()=>{lastActivity=Date.now()},{capture:true,passive:true});
+}
+function temptReader(){
+  const now=Date.now();
+  if(now<nextTemptation||document.hidden||!document.hasFocus()||now-lastActivity<4000||
+    dialog.open||!alarm.hidden||ticking()||terminalActive()||!$('#records').hidden||
+    conflict!=null||running||$('#warning').textContent||document.querySelector('input:focus,select:focus,textarea:focus')||
+    (!$('#codex').hidden&&!routePicker.hidden))return;
+  try{
+    const previous=Number(localStorage.getItem(temptationKey));
+    if(previous>0&&now-previous<dayMs){nextTemptation=previous+dayMs;return}
+  }catch{}
+  nextTemptation=now+60000;
+  if($('#codex').hidden)prepareIndex();
+  if(!recommendBook(true))return;
+  nextTemptation=now+dayMs;
+  try{localStorage.setItem(temptationKey,String(now))}catch{}
+}
+setInterval(temptReader,5000);
 function checkAbsence(){
   if(document.hidden)return;
   try{

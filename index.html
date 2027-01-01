@@ -866,6 +866,17 @@ dialog .chooseCover{margin-bottom:12px}
 #cropTools label{display:block;font-size:15px;margin-bottom:5px}
 #cropTools input[type=range]{accent-color:var(--red);min-height:22px;margin:0}
 #cropTools select,#resetCrop{padding:5px;font-size:15px}
+#acts[hidden],body.browsing #acts{display:none!important}
+#acts{margin:0 0 16px;border-block:3px double var(--gold);padding:4px 0 8px;overflow-wrap:anywhere}
+#acts summary{font:600 18px var(--display);color:var(--red);cursor:pointer;padding:12px 6px}
+.dockets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:16px;margin:6px 0 12px}
+.dockets section{background:var(--wash);padding:12px;border:1px solid var(--gold)}
+.dockets h3{margin:0;color:var(--red);font:600 19px var(--display)}
+.dockets ol{list-style:none;padding:0;max-height:340px;overflow:auto;margin:8px 0 0}
+.dockets li{padding:10px 0;border-top:1px solid var(--line)}
+.dockets p{margin:4px 0;font-size:19px}
+#acts small,.dockets strong{font:13px/1.5 var(--mono);color:var(--soft)}
+#excuses small{grid-column:1/-1}
 #pact span,#pact button{max-width:100%;overflow-wrap:anywhere}
 #pickReal img{background:var(--shade)}
 #realPreview #forgetCover{grid-column:1/-1;justify-content:center;padding:5px;font-size:14px}#forgetCover[hidden]{display:none}
@@ -1069,6 +1080,11 @@ body.browsing #rooms a:not(:hover){color:var(--ink);text-decoration:none}
   <button id="sync" data-action="sync">Sincronizando…</button>
 </div>
 <div id="pact" hidden></div>
+<details id="acts" hidden>
+  <summary>Actas de herejía</summary>
+  <div class="dockets"></div>
+  <small>Últimas 100 causas por hermano · Solo se incluyen las penitencias de la Cofradía.</small>
+</details>
 <section id="console" aria-label="Consola del Adeptus">
   <div id="commandLog" role="log" aria-live="polite" aria-label="Respuestas de la terminal" tabindex="0"></div>
   <form id="commandForm">
@@ -1767,7 +1783,7 @@ const privateRoom=!!identity&&!guest;
 const blankOrder=()=>({categories:[{id:'pacto',name:'I. Lecturas del capítulo'}],books:[]});
 const personalFields=['watch','sessions','currentPage','status','finishedDate','rating','owned'];
 const emptyProgress={status:'pendiente',finishedDate:null,rating:0,owned:false};
-const shelfOf=d=>({categories:d.categories,books:d.books});
+const shelfOf=d=>({categories:d.categories,books:d.books,...(d.sentences?.length?{sentences:d.sentences}:{})});
 const encode=s=>new TextEncoder().encode(s);
 const digest=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',encode(s))),n=>n.toString(16).padStart(2,'0')).join('');
 const roomName=order?'order':'private';
@@ -1873,6 +1889,7 @@ function save(){
       $('#warning').textContent='El archivo cambió en otra pestaña. Estos cambios no se han guardado. Exporta una copia antes de recargar.';
       return;
     }
+    if(state.sentences?.length)state.sentences=withSentences(state).sentences;
     const next=JSON.stringify(state);
     localStorage.setItem(key,next);
     lastSaved=next;
@@ -2813,22 +2830,71 @@ const pleas=[
   ['Confieso. Quería otro libro.',5,'La sinceridad es una virtud imperial. Cinco páginas y aquí no ha pasado nada.']
 ];
 const sentenceKey=key+'.penitencia';
-function sentence(){
-  try{
-    const saved=JSON.parse(localStorage.getItem(sentenceKey));
-    if(!Number.isInteger(saved?.plea)||!pleas[saved.plea]||!Number.isSafeInteger(saved.start))return;
-    const goal=pleas[saved.plea][1];
-    if(saved.completed)return {...saved,goal,pages:goal};
+// Un expediente por condena. El avance y el archivo nunca retroceden al unir dispositivos.
+function mergeSentences(...sources){
+  const entries=new Map();
+  for(const list of sources){
+    if(!Array.isArray(list))continue;
+    for(const entry of list){
+      const {start,plea}=entry||{};
+      if(!Number.isSafeInteger(start)||start<1||start>8640000000000000||!Number.isInteger(plea)||!pleas[plea])continue;
+      const goal=pleas[plea][1],id=start+'-'+plea;
+      const pages=entry.completed?goal:Number.isInteger(entry.pages)?entry.pages:0;
+      const old=entries.get(id);
+      entries.set(id,{start,plea,pages:Math.min(goal,Math.max(old?.pages||0,pages)),
+        archived:!!old?.archived||entry.archived===true});
+    }
+  }
+  return [...entries.values()].sort((a,b)=>b.start-a.start||b.plea-a.plea).slice(0,100);
+}
+function withSentences(data,...sources){
+  const list=mergeSentences(data.sentences,...sources);
+  const current=list[0];
+  if(current&&!current.archived){
     let pages=0;
-    for(const book of state.books){
-      for(const log of book.sessions||[])if(log.end>saved.start)pages+=log.to-log.from;
+    for(const book of data.books){
+      for(const log of book.sessions||[])if(log.end>current.start)pages+=log.to-log.from;
     }
-    if(pages>=goal){
-      try{localStorage.setItem(sentenceKey,JSON.stringify({...saved,completed:Date.now()}))}
-      catch{toast('No se pudo guardar la absolución.')}
-    }
-    return {...saved,goal,pages:Math.min(goal,pages)};
-  }catch{return null}
+    current.pages=Math.min(pleas[current.plea][1],Math.max(current.pages,pages));
+  }
+  if(list.length)return {...data,sentences:list};
+  return data;
+}
+function sentence(){
+  const s=state.sentences?.[0];
+  if(s&&!s.archived)return {...s,goal:pleas[s.plea][1]};
+}
+function recordSentence(entry){
+  const previous=state.sentences;
+  state.sentences=withSentences(state,[entry]).sentences;
+  if(!save()){state.sentences=previous;return false}
+  drawActs();
+  return true;
+}
+function migrateSentence(){
+  try{
+    const legacy=JSON.parse(localStorage.getItem(sentenceKey));
+    if(mergeSentences([legacy]).length&&recordSentence(legacy))localStorage.removeItem(sentenceKey);
+  }catch{toast('No se pudo migrar la penitencia anterior.')}
+}
+function drawActs(){
+  if(!order)return;
+  const panel=$('#acts');
+  panel.hidden=false;
+  const sides=[state.sentences||[],state.peerSentences||[]];
+  const count=sides.reduce((total,list)=>total+list.length,0);
+  panel.querySelector('summary').textContent='Actas de herejía · '+count+(count===1?' causa':' causas');
+  panel.querySelector('.dockets').innerHTML=sides.map((list,i)=>{
+    const entries=list.map(({plea,start,pages},n)=>{
+      const [excuse,goal]=pleas[plea];
+      const label=pages===goal?'Absuelto':n===0?'En penitencia':'Sustituida';
+      return `<li><small>${new Date(start).toLocaleDateString('es-ES')} · ${label}</small>
+        <p>«${excuse}»</p><strong>${pages} / ${goal} páginas</strong></li>`;
+    });
+    const name=esc(battleName(state,!!i));
+    return `<section><h3>${name}${i?'':' · Tú'}</h3>
+      ${entries.length?'<ol>'+entries.join('')+'</ol>':'<p>Sin herejías registradas. Sospechoso.</p>'}</section>`;
+  }).join('');
 }
 function verdictText(s){
   if(s.pages>=s.goal)return 'Penitencia cumplida. Quedas absuelto hasta la próxima oferta.';
@@ -2844,7 +2910,7 @@ function drawSentence(){
     <button type="button">${done?'Archivar absolución':'Ya las he leído sin cronómetro'}</button>`;
   panel.querySelector('button').onclick=()=>{
     if(sentence()?.start!==s.start)return drawSentence();
-    try{localStorage.removeItem(sentenceKey)}catch{return toast('No se pudo archivar la penitencia.')}
+    if(!recordSentence({...s,pages:s.goal,archived:true}))return;
     panel.hidden=true;
     $('#missionTitle').focus({preventScroll:true});
     toast(done?'Absolución archivada.':'Varek acepta tu palabra. Quedas absuelto.');
@@ -2853,7 +2919,7 @@ function drawSentence(){
 function pleaChoices(){
   return `<div class="pleas">
     <button type="button" class="plead" aria-expanded="false" aria-controls="excuses">Alegar en mi defensa</button>
-    <div id="excuses" hidden>${pleas.map(([label],i)=>`<button type="button" data-plea="${i}">${label}</button>`).join('')}</div>
+    <div id="excuses" hidden>${order?'<small>Tu excusa y penitencia serán visibles para la Cofradía.</small>':''}${pleas.map(([label],i)=>`<button type="button" data-plea="${i}">${label}</button>`).join('')}</div>
     <div class="verdict" role="status" tabindex="-1"></div>
   </div>`;
 }
@@ -2874,8 +2940,8 @@ function answerVarek(event){
   const accept=()=>{
     const result=document.createElement('small');
     try{
-      localStorage.setItem(sentenceKey,JSON.stringify({plea,start:Date.now()}));
-      result.textContent='Anotado en Registros de misión de este navegador. Guarda tus sesiones allí o declara la lectura a mano.';
+      if(!recordSentence({plea,start:Math.max(Date.now(),(state.sentences?.[0]?.start||0)+1)}))throw Error('save');
+      result.textContent='Anotado en Registros de misión. '+(order?'Tu hermano verá la causa y tu avance.':identity?'Se sincronizará al cerrar esta ventana.':'Inicia sesión para sincronizar entre dispositivos.');
     }catch{result.textContent='No he podido guardar la penitencia en este navegador.'}
     verdict.append(result);
     verdict.focus();
@@ -3449,6 +3515,7 @@ function render(){
   drawRecords();
   drawIndex();
   if(order){
+    drawActs();
     const count=fn=>state.books.filter(fn).length+' / '+state.books.length;
     $('#pact').hidden=false;
     $('#pact').innerHTML='<button data-action="alias" title="Cambiar nombre de batalla">'+esc(battleName(state))+' · Tú · '+count(b=>b.status==='leido')+icon('edit')+'</button><span>'+esc(battleName(state,true))+' · '+count(b=>peerStatus(b)==='Leído')+'</span>';
@@ -3567,7 +3634,7 @@ async function readOrder(remote,secret){
     const p=mine.find(x=>x.id===b.id)||emptyProgress;
     return {...b,...Object.fromEntries(personalFields.filter(f=>p[f]!==undefined).map(f=>[f,p[f]]))};
   });
-  return {...cloud,peer,battleName:personal?.alias||'',peerName:companion?.alias||''};
+  return {...cloud,sentences:mergeSentences(personal?.sentences),peerSentences:mergeSentences(companion?.sentences),peer,battleName:personal?.alias||'',peerName:companion?.alias||''};
 }
 async function sync(choice){
   if(!identity)return;
@@ -3584,12 +3651,13 @@ async function sync(choice){
     if(!('shelf' in remote)&&!changed){signal('Sincronizado');return}
     const secret=order?(guest?identity.slice(65):await digest('room:'+identity)):identity;
     const slot=guest?'b':'a';
-    let cloud=base,peer=state.peer||[];
+    let cloud=base,peer=state.peer||[],peerSentences=state.peerSentences||[];
     let alias=state.battleName||'',peerName=state.peerName||'';
     if(remote.shelf){
       if(order){
         const result=await readOrder(remote,secret);
         peer=result.peer;
+        peerSentences=result.peerSentences;
         peerName=result.peerName;
         if(!state.namePending)alias=result.battleName;
         cloud=shelfOf(result);
@@ -3597,7 +3665,8 @@ async function sync(choice){
       if(!valid(cloud))throw Error('invalid');
     }else if(version===0)cloud=shelfOf(fresh());
     if(lastSaved!==before||dialog.open){queued=true;return}
-    const merged=combine(base,local,cloud,choice&&conflict===version?choice:null);
+    const combined=combine(base,local,cloud,choice&&conflict===version?choice:null);
+    const merged=combined&&withSentences(combined,local.sentences,cloud.sentences);
     if(!merged){
       conflict=version;
       signal('Resolver cambios');
@@ -3610,7 +3679,7 @@ async function sync(choice){
       const parts=order?splitOrder(merged):{shelf:merged};
       const payload={rev:version,shelf:await cipher(secret,roomName,parts.shelf)};
       if(order)payload.mine=await cipher(secret,slot,{
-        alias,progress:parts.mine.map(({id,status})=>({id,status})),
+        alias,sentences:merged.sentences||[],progress:parts.mine.map(({id,status})=>({id,status})),
         details:await cipher(identity,'details',parts.mine)
       });
       if(localStorage.getItem(key)!==before||localStorage.getItem(identityKey)!==identity)throw Error('stale');
@@ -3619,8 +3688,8 @@ async function sync(choice){
     }
     if(before!==lastSaved||dialog.open){queued=true;return}
     if(localStorage.getItem(key)!==before||localStorage.getItem(identityKey)!==identity)throw Error('stale');
-    const update=!same(local,merged)||!same(peer,state.peer||[])||alias!==state.battleName||peerName!==state.peerName;
-    const next={...state,...merged,base:structuredClone(merged),rev:version,peer,battleName:alias,peerName,namePending:false};
+    const update=!same(peerSentences,state.peerSentences||[])||!same(local,merged)||!same(peer,state.peer||[])||alias!==state.battleName||peerName!==state.peerName;
+    const next={...state,...merged,base:structuredClone(merged),rev:version,peer,peerSentences,battleName:alias,peerName,namePending:false};
     const raw=JSON.stringify(next);
     localStorage.setItem(key,raw);lastSaved=raw;state=next;
     if(update)render();
@@ -3640,7 +3709,7 @@ async function invite(){
   if(!privateRoom)return;
   const code=await digest('invite:'+identity)+'.'+await digest('room:'+identity);
   const url='https://jcazorla90.github.io/archivum-librorum/#vincular='+code;
-  modal('Invitar al segundo hermano','<p>Comparte este enlace solo con tu compañero. Permite editar la lista común y el progreso del segundo hermano. Conserva tu biblioteca personal en privado.</p><label>Enlace privado<input readonly id="invitation"></label><button type="button" class="primary" data-action="copyInvite">Copiar enlace</button>');
+  modal('Invitar al segundo hermano','<p>Comparte este enlace solo con tu compañero. Permite editar la lista común y el progreso del segundo hermano. Ambos veréis las excusas y penitencias de la Cofradía. Conserva tu biblioteca personal en privado.</p><label>Enlace privado<input readonly id="invitation"></label><button type="button" class="primary" data-action="copyInvite">Copiar enlace</button>');
   $('#invitation').value=url;
 }
 // El navegador deriva dos claves independientes y solo envía la prueba y la credencial cifrada.
@@ -3735,6 +3804,11 @@ function signOut(){
     try{
       if(running||$('#warning').textContent||identity!==localStorage.getItem(identityKey)||lastSaved!==localStorage.getItem(key))throw Error();
       for(const k of keys){
+        const pending=localStorage.getItem(k+'.penitencia');
+        if(pending&&mergeSentences([JSON.parse(pending)]).length){
+          $('#signOutStatus').textContent='Abre '+(k==='archivum.v1'?'Mi biblioteca':'la Cofradía')+' para sincronizar la penitencia anterior antes de salir.';
+          return false;
+        }
         const cached=JSON.parse(localStorage.getItem(k)||'null');
         if(!cached)continue;
         if(cached.namePending||!valid(cached)||!same(shelfOf(cached),cached.base||(k==='archivum.v1'?{books:DEFAULT_BOOKS,categories:DEFAULT_CATEGORIES}:blankOrder())))throw Error();
@@ -3775,7 +3849,7 @@ function confirmLink(candidate,register){
       modal(recover?'Recuperar Hermano I':second?'Cofradía de los Chorreras':'Vincular biblioteca',recover?
         '<p>Se cerrará la sesión del Hermano II en este navegador. La biblioteca y las lecturas sincronizadas se conservan.</p>':second?
         '<p>Accederás como hermano II. Tu biblioteca personal se quedará en este navegador. Solo se compartirá la lista de la Cofradía y vuestro avance.</p>':
-        '<p>Se sincronizarán tus libros y notas cifrados con tus dispositivos. La Cofradía tendrá una lista aparte. Usa este enlace solo en dispositivos propios.</p>',
+        '<p>Se sincronizarán tus libros, notas y penitencias cifrados con tus dispositivos. La Cofradía tendrá una lista aparte. Usa este enlace solo en dispositivos propios.</p>',
         'Vincular',()=>{
           const button=dialog.querySelector('[type=submit]');
           button.disabled=true;button.textContent='Comprobando…';
@@ -3785,7 +3859,7 @@ function confirmLink(candidate,register){
               button.disabled=false;button.textContent='Sincroniza primero el Hermano II';return;
             }
             localStorage.setItem(identityKey,candidate);
-            if(recover)localStorage.removeItem('archivum.cofradia.b');
+            if(recover){localStorage.removeItem('archivum.cofradia.b');localStorage.removeItem('archivum.cofradia.b.penitencia')}
             history.replaceState(null,'',location.pathname+(second||location.search==='?cofradia'?'?cofradia':'?biblioteca')+(register?'#registro':''));location.reload();
           }).catch(()=>{button.disabled=false;button.textContent='Reintentar';$('#heading').textContent='No se pudo vincular'});
           return false;
@@ -4135,6 +4209,7 @@ $('#archive').insertAdjacentHTML('afterbegin',icon('box'));
 $('#archive').insertAdjacentHTML('beforeend',icon('down'));
 $('#search').insertAdjacentHTML('afterbegin',icon('search'));
 for(const a of ['block','add'])$(`[data-action="${a}"]`).insertAdjacentHTML('afterbegin',icon(a));
+migrateSentence();
 render();
 
 initSync();
@@ -4190,13 +4265,17 @@ function report(name,books,progress){
   return name+' · '+read+'/'+total+' leídos ('+Math.round(100*read/(total||1))+' %) · '+current+' en curso · '+(total-read-current)+(total-read-current===1?' pendiente':' pendientes');
 }
 function brotherReport(data){
-  if(!data.books.length)return 'La Cofradía aún no tiene lecturas compartidas.';
+  if(!data.books.length&&!data.sentences?.length&&!data.peerSentences?.length)return 'La Cofradía aún no tiene lecturas compartidas.';
   const second=new Map((data.peer||[]).map(b=>[b.id,b.status]));
   const companion=data.books.map(b=>({status:second.get(b.id)||'pendiente'}));
   const mine=report(battleName(data)+' (tú)',data.books,data.books);
   const peer=report(battleName(data,true),data.books,companion);
   const both=data.books.filter((b,i)=>b.status==='leido'&&companion[i].status==='leido').length;
-  return [mine,peer,'Completados por ambos · '+both+'/'+data.books.length].join('\n');
+  const acts=[data.sentences,data.peerSentences].map((list,i)=>{
+    const last=list?.[0];
+    return battleName(data,!!i)+' · '+(last?'«'+pleas[last.plea][0]+'» · '+last.pages+'/'+pleas[last.plea][1]+' páginas':'Sin herejías');
+  });
+  return [mine,peer,'Completados por ambos · '+both+'/'+data.books.length,...acts].join('\n');
 }
 async function queryOrder(){
   if(!identity)return 'Vincula este navegador con tu enlace personal o la invitación de la Cofradía.';

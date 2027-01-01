@@ -1038,6 +1038,17 @@ body.browsing #rooms a:not(:hover){color:var(--ink);text-decoration:none}
 #opinions .lexActions{margin:6px 0}
 .judgment{padding:12px 0;text-align:left;border-top:1px solid var(--gold)}
 .synopsis .judgment p{white-space:pre-wrap;overflow-wrap:anywhere;margin:5px 0;font-size:19px}
+.sealedReview{margin-top:8px;border-block:1px solid var(--line);background:var(--wash)}
+.sealedReview summary{cursor:pointer;padding:12px 8px;color:var(--red);font-weight:600;line-height:1.35}
+.sealedReview summary:focus-visible{outline:2px solid currentColor}
+.sealedReview:not([open]) summary span:last-child,.sealedReview[open] summary span:first-child{display:none}
+.sealedReview p{padding:0 10px 10px}
+.reviewOptions{margin-top:12px;display:grid;gap:8px;border-block:1px solid var(--line);padding:10px 0}
+.reviewOptions label{display:block;min-width:0}
+.reviewOptions [hidden]{display:none}
+.reviewOptions small{font:16px/1.3 'EB Garamond',Georgia,serif;color:var(--soft)}
+.reviewOptions input[name=signature]{padding:10px;border:1px solid var(--gold);background:var(--wash);color:var(--ink);font:inherit}
+.reviewOptions input[type=checkbox]{width:17px;height:17px;vertical-align:middle}
 #opinionError:empty{display:none}
 </style>
 </head>
@@ -2016,7 +2027,26 @@ const libraryIndex={
     ["La máquina del tiempo","H. G. Wells","Un viajero descubre lo que queda de la humanidad en un futuro remoto.","9788408210054"],
     ["Odisea","Homero","Odiseo recorre el mar en busca del camino de vuelta a Ítaca.","9788424939076"],
     ["El guardián entre el centeno","J. D. Salinger","Holden deambula por Nueva York tras otra expulsión.","9788420674209"],
-    ["La peste","Albert Camus","Una epidemia encierra a los habitantes de Orán.","9788435009348"]
+    ["La peste","Albert Camus","Una epidemia encierra a los habitantes de Orán.","9788435009348"],
+    ["Alicia en el país de las maravillas","Lewis Carroll","Siguiendo a un conejo, Alicia entra en un mundo donde hasta las reglas del lenguaje cambian sin previo aviso.","9788420664286"],
+    ["Los viajes de Gulliver","Jonathan Swift","Un cirujano visita sociedades que convierten las costumbres europeas en una sátira de la vanidad y la guerra.","9791388182570"],
+    ["Madame Bovary","Gustave Flaubert","Emma busca en el amor y el lujo una salida a la rutina de una pequeña ciudad de provincias.","9788415723936"],
+    ["El Lazarillo de Tormes","Anónimo","Lázaro explica cómo el hambre y sus sucesivos amos le enseñaron a sobrevivir en una sociedad obsesionada con la honra.","9788467033403"],
+    ["Rojo y negro","Stendhal","Julien Sorel intenta ascender en una Francia donde la ambición debe disfrazarse de virtud.","9791370310417"],
+    ["Los pazos de Ulloa","Emilia Pardo Bazán","Un joven sacerdote llega a una casa señorial gallega dominada por el abandono y la violencia.","9788467065237"],
+    ["La Celestina","Fernando de Rojas","Calisto recurre a una alcahueta para acercarse a Melibea y pone en marcha una cadena de favores y deudas.","9788416775170"],
+    ["Cañas y barro","Vicente Blasco Ibáñez","Tres generaciones de una familia de la Albufera chocan por la tierra, el trabajo y el deseo.","https://images-na.ssl-images-amazon.com/images/P/8410155923.01.L.jpg"],
+    ["Las amistades peligrosas","Pierre Choderlos de Laclos","Dos aristócratas convierten la seducción en una competición y dejan por escrito las reglas del juego.","9788410183315"],
+    ["La isla del doctor Moreau","H. G. Wells","Un náufrago descubre el precio de los experimentos que se realizan en una isla remota.","9788408289197"],
+    ["El proceso","Franz Kafka","Josef K. es detenido y debe defenderse ante un tribunal que se niega a explicarle la acusación.","9788410200333"],
+    ["Germinal","Émile Zola","Un obrero encuentra empleo en una mina del norte de Francia y se implica en una huelga.","9788446044598"],
+    ["La colmena","Camilo José Cela","Las vidas de los clientes de un café se cruzan en el Madrid de la posguerra.","9788466349338"],
+    ["Robinson Crusoe","Daniel Defoe","Un náufrago organiza su vida en una isla hasta que una huella cuestiona su soledad.","9788416280353"],
+    ["El extraño caso del doctor Jekyll y el señor Hyde","Robert Louis Stevenson","Un abogado investiga por qué un respetado médico protege a un hombre violento.","9788490650615"],
+    ["El cartero siempre llama dos veces","James M. Cain","Un vagabundo consigue trabajo en un restaurante de carretera y se enamora de la mujer del dueño.","9788490568576"],
+    ["Y no quedó ninguno","Agatha Christie","Diez desconocidos aceptan una invitación a una isla. También publicada como Diez negritos.","9788467066623"],
+    ["El túnel","Ernesto Sabato","Un pintor encarcelado reconstruye la obsesión que nació ante uno de sus cuadros.","9788432248368"],
+    ["Otra vuelta de tuerca","Henry James","Una institutriz teme que dos apariciones acechen a sus pupilos. También conocida como La vuelta de tuerca.","9788416396375"]
   ],
   "Cómic · Clásicos y novela gráfica":[
     ["Maus","Art Spiegelman","Art reconstruye la supervivencia de su padre durante el Holocausto y los silencios que heredó su familia.","9788439720713"],
@@ -2404,7 +2434,9 @@ const libraryIndex={
     ["Cementerio de animales","Stephen King","Un médico descubre un lugar donde la frontera entre la muerte y la vida se vuelve porosa.","9788466348089"],
     ["La carretera","Cormac McCarthy","Un padre y su hijo empujan un carro hacia la costa por un país cubierto de ceniza.","9788439741008"],
     ["La larga marcha","Stephen King","Cien adolescentes caminan sin poder detenerse en una competición que solo permite un vencedor.","9788466352239"],
-    ["Guerra mundial Z","Max Brooks","Un investigador reúne testimonios de quienes sobrevivieron a una pandemia de muertos vivientes.","9788490624524"]
+    ["Guerra mundial Z","Max Brooks","Un investigador reúne testimonios de quienes sobrevivieron a una pandemia de muertos vivientes.","9788490624524"],
+    ["El nombre de la rosa","Umberto Eco","Guillermo de Baskerville investiga una serie de muertes en una abadía con una biblioteca de acceso restringido.","9788497592581"],
+    ["El club Dumas","Arturo Pérez-Reverte","Un cazador de libros raros investiga un manuscrito de Dumas y varias copias de un tratado de invocaciones.","9788420474700"]
   ],
   "Leyendas de la Dragonlance":[
     ["El templo de Istar","Margaret Weis y Tracy Hickman","Caramon y Tasslehoff viajan a los días previos al Cataclismo.","9788445011058"],
@@ -3550,6 +3582,82 @@ const libraryIndex={
   ],
   "Warhammer Horror":[
     ["Los malvados y los malditos","Varios autores","Tres historias de terror conectan destinos terribles bajo la mirada del Caos.","9788445008126"]
+  ],
+  "Los Caminantes":[
+    ["Los Caminantes","Carlos Sisí","Las calles de Málaga se llenan de muertos vivientes. Un grupo de desconocidos improvisa un refugio y aprende a defenderlo.","9788445022337"],
+    ["Los Caminantes · Necrópolis","Carlos Sisí","La supervivencia en el polideportivo de Carranque exige organizar guardias, recursos y decisiones difíciles.","9788445022351"],
+    ["Los Caminantes · Hades Nebula","Carlos Sisí","Una expedición se interna en la provincia de Granada en busca de respuestas sobre la epidemia.","9788445002032"],
+    ["Los Caminantes · Aeternum","Carlos Sisí","En un país aislado, las promesas de seguridad de los nuevos enclaves tienen un precio.","9788445002278"],
+    ["Los Caminantes · Tempus Fugit","Carlos Sisí","El tiempo apremia en una expedición a Málaga tras la pista de las notas del doctor Rodríguez.","9788445006184"],
+    ["Los Caminantes · Necrosum","Carlos Sisí","La lluvia anega las calles y el padre Isidro encuentra en el diluvio un nuevo presagio. Cierre de la saga.","9788445021415"]
+  ],
+  "Cómic · Los Caminantes":[
+    ["Los Caminantes · Orígenes","Carlos Sisí y Enric Rebollo","Precuela gráfica opcional. Vuelve a los primeros días del desastre desde otra perspectiva.","9788415821786"]
+  ],
+  "Cómic · The Walking Dead · Los muertos vivientes":[
+    ["The Walking Dead · Integral 1","Robert Kirkman, Tony Moore y Charlie Adlard","Los muertos vivientes · Planeta Cómic · Números 1–24. Rick Grimes despierta en un hospital vacío y sale en busca de su familia.","9788410471108"],
+    ["The Walking Dead · Integral 2","Robert Kirkman y Charlie Adlard","Los muertos vivientes · Planeta Cómic · Números 25–48. La seguridad de la prisión se tambalea al entrar en contacto con Woodbury.","9788410471122"],
+    ["The Walking Dead · Integral 3","Robert Kirkman y Charlie Adlard","Los muertos vivientes · Planeta Cómic · Números 49–72. La carretera vuelve a marcar el rumbo de los supervivientes.","9788410471146"],
+    ["The Walking Dead · Integral 4","Robert Kirkman y Charlie Adlard","Los muertos vivientes · Planeta Cómic · Números 73–96. Una comunidad cercada ofrece la posibilidad de empezar de nuevo.","9788410471160"],
+    ["The Walking Dead · Integral 5","Robert Kirkman y Charlie Adlard","Los muertos vivientes · Planeta Cómic · Números 97–120. El contacto con otros asentamientos cambia las reglas del intercambio.","9788410471184"],
+    ["The Walking Dead · Integral 6","Robert Kirkman y Charlie Adlard","Los muertos vivientes · Planeta Cómic · Números 121–144. Tras los enfrentamientos, las comunidades intentan reconstruir la vida cotidiana.","9788410471207"],
+    ["The Walking Dead · Integral 7","Robert Kirkman y Charlie Adlard","Los muertos vivientes · Planeta Cómic · Números 145–168. Una amenaza que se confunde con la horda altera las fronteras entre refugios.","9788410471221"],
+    ["The Walking Dead · Integral 8","Robert Kirkman y Charlie Adlard","Los muertos vivientes · Planeta Cómic · Números 169–193. Una sociedad de dimensiones inesperadas obliga a replantearse quién debe gobernar. Final de la serie.","9788410471245"]
+  ],
+  "Rojo · Carlos Sisí":[
+    ["Rojo","Carlos Sisí","El avance de los vampiros convierte las ciudades de Estados Unidos en territorio de caza.","9788445006221"],
+    ["Rojo · Fundación","Carlos Sisí","Los supervivientes buscan aliados mientras se dibuja un nuevo orden bajo el dominio vampírico.","9788445006344"],
+    ["Rojo · Infierno","Carlos Sisí","Una tormenta avanza por una América devastada y las rutas de escape se agotan.","9788445008119"]
+  ],
+  "El pasaje":[
+    ["El pasaje","Justin Cronin","Un proyecto militar y la huida de una niña abren una historia que atraviesa varias generaciones.","9788489367876"],
+    ["Los doce","Justin Cronin","Dos épocas se entrelazan para reconstruir el origen de la amenaza de los virales.","9788492915316"],
+    ["La ciudad de los espejos","Justin Cronin","Al otro lado de las tierras recuperadas, Nueva York guarda los recuerdos del primer infectado.","9788492915941"]
+  ],
+  "Zombies · David Wellington":[
+    ["Zombie Island","David Wellington","Una expedición llega a Manhattan en busca de medicinas entre los muertos vivientes.","9788448040215"],
+    ["Zombie Nation","David Wellington","Una agente en Colorado vive los primeros días de la epidemia. Precuela en segundo lugar de publicación.","9788448040222"],
+    ["Zombie Planet","David Wellington","Una década después del brote, los últimos humanos se enfrentan a una nueva clase de enemigo.","9788448040239"]
+  ],
+  "Zombi · Max Brooks":[
+    ["Zombi · Guía de supervivencia","Max Brooks","Un manual ficticio sobre refugios, desplazamientos y errores ante una invasión de muertos vivientes.","9788490627600"]
+  ],
+  "Cómic · Zombi":[
+    ["Zombi · Guía de supervivencia · Ataques registrados","Max Brooks y Ibraim Roberson","Crónica gráfica de supuestos ataques de muertos vivientes en distintas épocas de la historia.","9788490324127"]
+  ],
+  "Manga · El planeta de los zombis":[
+    ["El planeta de los zombis","Kenji Hamaoka","Un apocalipsis manga que cambia la solemnidad de los supervivientes por humor absurdo.","9788467938456"]
+  ],
+  "El Cementerio de los Libros Olvidados":[
+    ["La sombra del viento","Carlos Ruiz Zafón","Daniel elige una novela en una biblioteca secreta de Barcelona y descubre que alguien está destruyendo los ejemplares de su autor.","9788408163350"],
+    ["El juego del ángel","Carlos Ruiz Zafón","Un escritor recibe una oferta extraordinaria de un editor que sabe demasiado sobre su pasado.","9788408163367"],
+    ["El prisionero del cielo","Carlos Ruiz Zafón","Un visitante de la librería Sempere obliga a Fermín a recordar los años de prisión en Montjuïc.","9788408163374"],
+    ["El laberinto de los espíritus","Carlos Ruiz Zafón","La investigación de Alicia Gris sobre un ministro desaparecido la conduce hasta los secretos de la familia Sempere.","9788408163381"]
+  ],
+  "The Century · El siglo":[
+    ["La caída de los gigantes","Ken Follett","Cinco familias ven cómo la Primera Guerra Mundial cambia las fronteras de Europa y las relaciones de poder en sus propias casas.","9788401337635"],
+    ["El invierno del mundo","Ken Follett","Una nueva generación presencia el ascenso del nazismo y la extensión de la guerra por el mundo.","9788401353192"],
+    ["El umbral de la eternidad","Ken Follett","Las familias atraviesan la Guerra Fría entre el muro de Berlín, la lucha por los derechos civiles y la crisis de Cuba.","9788401342196"]
+  ],
+  "El poder del perro · Trilogía del Cártel":[
+    ["El poder del perro","Don Winslow","Un agente antidroga y un jefe del narcotráfico se persiguen a lo largo de décadas en la frontera mexicana.","9788417216863"],
+    ["El cártel","Don Winslow","Una fuga devuelve a Art Keller al centro de una guerra por las rutas del narcotráfico.","9788491870494"],
+    ["La frontera","Don Winslow","Desde Washington, Keller sigue el dinero de la droga hasta las instituciones que deberían combatirla.","9788491393580"]
+  ],
+  "Jurassic Park · Parque Jurásico":[
+    ["Parque Jurásico","Michael Crichton","Un grupo de expertos visita una isla donde una empresa ha devuelto los dinosaurios a la vida.","9788497597807"],
+    ["El mundo perdido","Michael Crichton","El rastro de unos animales desconocidos conduce a una segunda isla y a las instalaciones abandonadas de InGen.","9788466343756"]
+  ],
+  "Odisea en el espacio":[
+    ["2001 · Una odisea espacial","Arthur C. Clarke","Un hallazgo en la Luna dirige una misión hacia los confines del sistema solar a bordo de la Discovery.","9788497599290"],
+    ["2010 · Odisea dos","Arthur C. Clarke","Una tripulación internacional viaja a Júpiter para averiguar qué ocurrió en la Discovery.","9788483463475"],
+    ["2061 · Odisea tres","Arthur C. Clarke","Un viaje al cometa Halley se cruza con una emergencia en el satélite Europa.","9788497933636"],
+    ["3001 · Odisea final","Arthur C. Clarke","Un astronauta despierta mil años después y descubre que la humanidad sigue bajo la mirada de los monolitos.","9788497933643"]
+  ],
+  "Metro · Trilogía de Moscú":[
+    ["Metro 2033","Dmitry Glukhovsky","Artyom abandona su estación para advertir a los habitantes del metro de Moscú de una amenaza que llega del norte.","9788445013267"],
+    ["Metro 2034","Dmitry Glukhovsky","Una estación pierde el contacto con sus vecinos y una expedición se interna en los túneles para descubrir la causa.","9788445013274"],
+    ["Metro 2035","Dmitry Glukhovsky","Artyom sube a la superficie para buscar señales de radio que confirmen si queda alguien fuera de Moscú.","9788445015407"]
   ]
 };
 const folios=Object.entries(libraryIndex).flatMap(([series,list],k)=>list.map(([title,author,blurb,art,base],i)=>({
@@ -3586,14 +3694,23 @@ function codexShelf(b){
 function genresOf(b){
   const s=b.series,t=b.title,genres=[];
   if(/^(La Compañía Negra|El Ángel de la Noche|Manga · Berserk|La Primera Ley|El Imperio Roto|La guerra de la amapola|Malaz|Warhammer|El imperio del vampiro|Hermanos de sangre|Predicador)/.test(s)||/^(Los diablos|Crossed)/.test(t))genres.push('Grimdark');
-  if(/^(Apocalipsis Z|True Blood|Manga · Ataque|Warhammer Horror|Manga · (Gantz|Leviatán)|Trilogía de la oscuridad|El imperio del vampiro|Predicador)/.test(s)||/^(It$|Hellboy|Crossed|Entre dos fuegos|Carmilla|Drácula|Frankenstein|Cementerio de animales|Guerra mundial Z|Todos los demonios)/.test(t))genres.push('Terror');
-  if(/^(Herederos del tiempo|Takeshi Kovacs|Apocalipsis Z|Manga · (Gantz|Leviatán|Akira|Pluto|20th)|DC · Transmetropolitan|Warhammer (40|·)|The Expanse|Amanecer Rojo|Fundación|Dune|Crónicas de Dune|Los cantos|Visión ciega|Recomendaciones|La Tierra Fragmentada|La Jerarquía|Invencible)/.test(s)||/^(Yo, robot|La naranja mecánica|Fahrenheit 451|Un mundo feliz|La máquina del tiempo|La guerra de los mundos|El marciano|Proyecto Hail Mary|Artemisa|1984|La carretera|La larga marcha|Frankenstein|Guerra mundial Z|Trilogía Fundación|Ómnibus de Dune)/.test(t))genres.push('Ciencia ficción');
-  if(/^(Dexter|True Blood|Manga · (Death Note|Monster|20th)|Miren Triggs|La sombra del leviatán|Warhammer 40.000 · (Warhammer Crime|Eisenhorn|Inquisición))/.test(s)||t.startsWith('La chica de nieve'))genres.push('Misterio');
+  if(/^(Metro ·|Los Caminantes|Cómic · (Los Caminantes|The Walking Dead|Zombi)|Manga · El planeta de los zombis|Zombi|El pasaje|Rojo · Carlos|Apocalipsis Z|True Blood|Manga · Ataque|Warhammer Horror|Manga · (Gantz|Leviatán)|Trilogía de la oscuridad|El imperio del vampiro|Predicador)/.test(s)||/^(El extraño caso del doctor|Otra vuelta de tuerca|La isla del doctor Moreau|It$|Hellboy|Crossed|Entre dos fuegos|Carmilla|Drácula|Frankenstein|Cementerio de animales|Guerra mundial Z|Todos los demonios)/.test(t))genres.push('Terror');
+  if(/^(Jurassic Park|Odisea en el espacio|Metro ·|El pasaje|Herederos del tiempo|Takeshi Kovacs|Apocalipsis Z|Manga · (Gantz|Leviatán|Akira|Pluto|20th)|DC · Transmetropolitan|Warhammer (40|·)|The Expanse|Amanecer Rojo|Fundación|Dune|Crónicas de Dune|Los cantos|Visión ciega|Recomendaciones|La Tierra Fragmentada|La Jerarquía|Invencible)/.test(s)||/^(La isla del doctor Moreau|Yo, robot|La naranja mecánica|Fahrenheit 451|Un mundo feliz|La máquina del tiempo|La guerra de los mundos|El marciano|Proyecto Hail Mary|Artemisa|1984|La carretera|La larga marcha|Frankenstein|Guerra mundial Z|Trilogía Fundación|Ómnibus de Dune)/.test(t))genres.push('Ciencia ficción');
+  if(/^(El Cementerio de los Libros Olvidados|El poder del perro|Dexter|True Blood|Manga · (Death Note|Monster|20th)|Miren Triggs|La sombra del leviatán|Warhammer 40.000 · (Warhammer Crime|Eisenhorn|Inquisición))/.test(s)||/^(Y no quedó ninguno|El nombre de la rosa|El club Dumas|El cartero siempre llama dos veces|El túnel|La chica de nieve)/.test(t))genres.push('Misterio');
   if(/^(Mundodisco|The Witcher|El Ángel de la Noche|La Compañía Negra|El ciclo de los demonios|Caballeros Bastardos|True Blood|DC · Sandman|Manga · (Naruto|Fullmetal|Dragon Ball)|Warhammer (Age|Fantasy)|Manga · Berserk|Cosmere|Añoranzas|Canción|Carl |Crepúsculo|Crónicas de la Dragonlance|El (elfo|imperio|legado|valle|Vatídico|Profeta|Imperio)|Harry Potter|Hermanos|La (guerra|Jerarquía|Primera|rueda|sombra|Tierra)|Lankhmar|Las (raíces|leyes)|Los (magos|fieles)|Malaz|Terramar|Tierra Media|Sendas|Leyendas|Traspié|Crónicas de las Tierras|One Piece|Dragon Ball|The Legend|Cómic)/.test(s)||/^(Los diablos|Entre dos fuegos|Ómnibus (Crónicas|El elfo)|Los libros de Terramar|Hermanos de sangre|La Primera Ley|La guerra de la amapola|Las raíces del caos|Crepúsculo)/.test(t))genres.push('Fantasía');
   return genres;
 }
 // Cada etapa referencia la colección y, opcionalmente, posiciones empezando en uno.
 const routes={
+  "Terror posapocalíptico · Por dónde empezar":[["España · Dos brotes distintos","Apocalipsis Z",[1]],["Málaga","Los Caminantes",[1]],["Historieta estadounidense","Cómic · The Walking Dead · Los muertos vivientes",[1]],["Una expedición a Nueva York","Zombies · David Wellington",[1]],["Variaciones vampíricas","Rojo · Carlos Sisí",[1]],["Una saga de largo recorrido","El pasaje",[1]],["Humor negro en un solo tomo","Manga · El planeta de los zombis"]],
+  "Los Caminantes":[["Primera trilogía · Málaga y Granada","Los Caminantes",[1,2,3]],["Precuela gráfica opcional · Antes del primer libro","Cómic · Los Caminantes"],["Segunda trilogía · Hasta Necrosum","Los Caminantes",[4,5,6]]],
+  "Cómic · The Walking Dead":[["1–48 · Del hospital a la prisión","Cómic · The Walking Dead · Los muertos vivientes",[1,2]],["49–96 · Carretera y refugio","Cómic · The Walking Dead · Los muertos vivientes",[3,4]],["97–144 · Las comunidades","Cómic · The Walking Dead · Los muertos vivientes",[5,6]],["145–193 · El último tramo","Cómic · The Walking Dead · Los muertos vivientes",[7,8]]],
+  "Max Brooks · Zombis":[["El manual","Zombi · Max Brooks"],["Casos ilustrados · Opcional","Cómic · Zombi"],["Novela independiente · Guerra mundial Z","Lecturas independientes",[13]]],
+  "Apocalipsis Z":["Apocalipsis Z"],
+  "El pasaje":["El pasaje"],
+  "Rojo · Carlos Sisí":["Rojo · Carlos Sisí"],
+  "Zombies · David Wellington":["Zombies · David Wellington"],
+
   "Manga · Death Note":[["Light y L · El cuaderno que mata a distancia","Manga · Death Note",[1,2,3,4,5,6,7]],["Los sucesores de L · La investigación internacional","Manga · Death Note",[8,9,10,11,12]]],
   "Manga · Monster":[["Tenma · El precio de salvar una vida","Manga · Monster",[1,2,3]],["Praga · Los hermanos y el libro ilustrado","Manga · Monster",[4,5,6]],["Ruhenheim · Un último paciente","Manga · Monster",[7,8,9]]],
   "Manga · Dragon Ball Ultimate":[["Infancia y torneos · En busca de las bolas de dragón","Manga · Dragon Ball Ultimate",[1,2,3,4,5,6,7,8,9,10,11,12,13]],["Saiyans · El origen de Goku","Manga · Dragon Ball Ultimate",[14,15,16]],["Namek · La amenaza de Freezer","Manga · Dragon Ball Ultimate",[17,18,19,20,21,22]],["Androides y Cell · Un aviso del futuro","Manga · Dragon Ball Ultimate",[23,24,25,26,27,28]],["Buu · El torneo interrumpido","Manga · Dragon Ball Ultimate",[29,30,31,32,33,34]]],
@@ -3677,6 +3794,56 @@ const routes={
 for(const [name,books] of Object.entries(libraryIndex)){
   if(books.length>1&&!/^(Warhammer Fantasy · Crónicas del Viejo Mundo|Warhammer Age of Sigmar · Reinos Mortales|Clásicos|Ensayo|Cómic|Lecturas independientes|Videojuegos|Ómnibus|Recomendaciones|Novela gráfica|Charles Bukowski|Warhammer 40.000 · Mundos)/.test(name)&&!Object.values(routes).some(stages=>stages.some(r=>(Array.isArray(r)?r[1]:r)===name)))routes[name]=[name];
 }
+// Las guías temáticas complementan las rutas completas de cada saga.
+Object.assign(routes,{
+  "Clásicos · El lado oscuro de los imprescindibles":[
+    ["Obsesión, belleza y monstruos","Clásicos",[6,23,12,11,45]],
+    ["La venganza y la aventura","Clásicos",[13,26,33,49]],
+    ["Sátira y mundos al revés","Clásicos",[36,37,4]],
+    ["La vida bajo vigilancia","Clásicos",[5,7,38,41,43,48]],
+    ["Poder, deseo y ambición","Clásicos",[39,40,42,44,30]],
+    ["Culpa y extrañeza","Clásicos",[2,28,22,46]],
+    ["Imperio y explotación","Clásicos",[27,47]]
+  ],
+  "Clásicos · Cinco lecturas oscuras":[
+    ["Identidad y obsesión","Clásicos",[50,53]],
+    ["Crimen y encierro","Clásicos",[51,52]],
+    ["Una casa encantada","Clásicos",[54]]
+  ],
+  "Recomendaciones · Libros que enganchan":[
+    ["Fantasía cínica","La Primera Ley",[1]],
+    ["Si te gustó La Primera Ley · Mercenarios","La Compañía Negra",[1]],
+    ["Estafas y humor negro","Caballeros Bastardos",[1]],
+    ["Para lectores de Geralt · Cacería y sangre","El imperio del vampiro",[1]],
+    ["Ritmo rápido · Aprendiz de asesino","El Ángel de la Noche",[1]],
+    ["Una Barcelona secreta","El Cementerio de los Libros Olvidados",[1]],
+    ["Libros y crímenes","Lecturas independientes",[14,15]],
+    ["Historia a gran escala","The Century · El siglo",[1]],
+    ["Thriller fronterizo","El poder del perro · Trilogía del Cártel",[1]]
+  ],
+  "El Cementerio de los Libros Olvidados":[
+    ["Orden de publicación","El Cementerio de los Libros Olvidados"]
+  ],
+  "The Century · El siglo":[
+    ["Tres generaciones","The Century · El siglo"]
+  ],
+  "El poder del perro · Trilogía del Cártel":[
+    ["Art Keller y el narcotráfico","El poder del perro · Trilogía del Cártel"]
+  ],
+  "Jurassic Park · Parque Jurásico":[
+    ["Isla Nublar","Jurassic Park · Parque Jurásico",[1]],
+    ["Isla Sorna","Jurassic Park · Parque Jurásico",[2]]
+  ],
+  "Odisea en el espacio":[
+    ["La misión Discovery","Odisea en el espacio",[1,2]],
+    ["Del cometa Halley al cuarto milenio","Odisea en el espacio",[3,4]]
+  ],
+  "Metro · Trilogía de Moscú":[
+    ["Artyom y la Polis","Metro · Trilogía de Moscú",[1]],
+    ["Historia paralela · Estación Sevastópolskaya","Metro · Trilogía de Moscú",[2]],
+    ["Regreso a la superficie","Metro · Trilogía de Moscú",[3]]
+  ]
+});
 function routeStages(name){
   return routes[name].map(stage=>{
     const [label,series,numbers]=typeof stage==='string'?[stage,stage]:stage;
@@ -3689,7 +3856,10 @@ function indexRoutes(){
   routeIndex.clear();
   for(const name of Object.keys(routes)){
     const books=routeStages(name).flatMap(stage=>stage.items);
-    books.forEach((book,i)=>routeIndex.set(book,{name,i}));
+    books.forEach((book,i)=>{
+      if(name.startsWith('Recomendaciones ·')&&routeIndex.has(book))return;
+      routeIndex.set(book,{name,i});
+    });
   }
 }
 function routeFor(book){return routeIndex.get(book)?.name}
@@ -3725,7 +3895,7 @@ routePicker.onchange=drawRoute;
 $('#guideMode').onclick=()=>{
   const selected=$('#cycle').value;
   const first=codexBooks.find(b=>b.series===selected);
-  const preset={canon:'Clásicos · Distopías y poder',sigmar:'Warhammer Age of Sigmar · Grandes campañas',imperium:'Warhammer · Herejía y Asedio',events:'DC · Eventos',dc:'DC · Eventos',marvel:'Marvel · Eventos',whES:'Warhammer · Herejía y Asedio',Manga:'Manga · Berserk',classic:'DC · Transmetropolitan'};
+  const preset={canon:'Clásicos · El lado oscuro de los imprescindibles',sigmar:'Warhammer Age of Sigmar · Grandes campañas',imperium:'Warhammer · Herejía y Asedio',events:'DC · Eventos',dc:'DC · Eventos',marvel:'Marvel · Eventos',whES:'Warhammer · Herejía y Asedio',Manga:'Manga · Berserk',classic:'DC · Transmetropolitan'};
   showRoutes(routePicker.hidden,(first&&routeFor(first))||preset[$('#shelf').value]);
 };
 function inShelf(b){
@@ -4053,9 +4223,12 @@ function scoreLabel(b){
   return stats?.votes?`<span class="communityScore">${scoreText(stats)}</span>`:'';
 }
 function publicEntry(entry,own=false){
-  return `<div class="judgment"><strong>${own?'Tu publicación':'Lector del Codex'}</strong>
+  const byline=entry.signature||'Anónimo';
+  const review=entry.hiddenReview||entry.review;
+  const body=review?`<p>${esc(review)}</p>`:'';
+  return `<div class="judgment"><strong>${own?'Tu publicación · ':''}${esc(byline)}</strong>
     ${entry.rating?`<span class="communityScore" aria-label="${entry.rating} de 5"> ${ '★'.repeat(entry.rating)}</span>`:''}
-    ${entry.review?`<p>${esc(entry.review)}</p>`:''}</div>`;
+    ${entry.spoiler&&review?`<details class="sealedReview"><summary>Contiene spoilers · <span>Mostrar reseña</span><span>Ocultar reseña</span></summary>${body}</details>`:body}</div>`;
 }
 function restoreFolioFocus(key){
   dialog.addEventListener('close',()=>{
@@ -4103,21 +4276,52 @@ async function readOpinions(item,panel,before){
     target.querySelector('button').onclick=()=>readOpinions(item,panel,before);
   }
 }
+function signatureChoices(){
+  const names=new Set();
+  if(state.battleName)names.add(state.battleName);
+  const stores=registry.items.map(g=>'archivum.group.'+g.room);
+  if(registry.legacy)stores.push('archivum.cofradia.'+(guest?'b':'a'));
+  for(const storage of stores){
+    try{
+      const alias=JSON.parse(localStorage.getItem(storage)||'null')?.battleName;
+      if(typeof alias==='string'&&alias.trim())names.add(alias.trim().slice(0,40));
+    }catch{continue}
+  }
+  return [...names];
+}
 function opinionEditor(item,mine,remove=false){
+  const names=remove?[]:signatureChoices();
   const rating=mine?.rating||0;
   modal(remove?'Retirar publicación':'Opinión de la comunidad',`<p><strong>${esc(item.title)}</strong></p>
     ${remove?'<p>Tu voto y tu reseña dejarán de aparecer en el Codex. Conservarás tu lectura privada.</p>':
-    `<p>Los lectores registrados verán solo lo que dejes en este formulario, sin tu nombre. Tu biblioteca privada no cambiará.</p>
+    `<p>Los lectores registrados verán lo que publiques aquí. Tu biblioteca privada no cambiará.</p>
     <label>Nota pública<select name="rating">${[0,1,2,3,4,5].map(n=>`<option value="${n}" ${n===rating?'selected':''}>${n?'★'.repeat(n)+' · '+n+'/5':'Sin compartir nota'}</option>`).join('')}</select></label>
     ${item.inPlan?.rating?'<button type="button" id="copyRating">Usar mi nota privada · '+esc(item.inPlan.rating)+'/5</button>':''}
-    <label>Reseña pública (opcional)<textarea name="review" rows="5" maxlength="2000" placeholder="Escribe sin revelar el desenlace…">${esc(mine?.review)}</textarea></label>
-    ${item.inPlan?.review?'<button type="button" id="copyReview">Usar mi reseña privada</button>':''}`}
+    <label>Reseña pública (opcional)<textarea name="review" rows="5" maxlength="2000" placeholder="¿Qué te ha parecido la lectura?">${esc(mine?.hiddenReview||mine?.review)}</textarea></label>
+    ${item.inPlan?.review?'<button type="button" id="copyReview">Usar mi reseña privada</button>':''}
+    <div class="reviewOptions">
+      <label>Firma de la reseña<select name="byline">
+        <option value="anonymous">Anónima</option>
+        <option value="signed" ${mine?.signature?'selected':''}>Con nombre de batalla</option>
+      </select></label>
+      <label id="penName" hidden>Nombre de batalla<input name="signature" maxlength="40" list="battleNames" autocomplete="off" placeholder="Ej. Magos Voss" value="${esc(mine?.signature||names[0]||'')}"></label>
+      <datalist id="battleNames">${names.map(n=>`<option value="${esc(n)}"></option>`).join('')}</datalist>
+      <label><input type="checkbox" name="spoiler" ${mine?.spoiler?'checked':''}> Contiene spoilers · Ocultar el texto</label>
+      <small>La firma y el aviso solo se aplican si escribes una reseña. Las notas sin texto son anónimas.</small>
+    </div>`}
     <p role="alert" id="opinionError"></p>`,remove?'Retirar del Codex':mine?'Actualizar publicación':'Publicar en el Codex',d=>{
       const err=$('#opinionError'),submit=dialog.querySelector('[type=submit]');
       const data={book:opinionKey(item),op:remove?'removeOpinion':'shareOpinion'};
       if(!remove){
         data.rating=Number(d.rating)||null;
         data.review=d.review.trim();
+        data.spoiler=!!data.review&&!!d.spoiler;
+        const signed=data.review&&d.byline==='signed';
+        data.signature=signed?d.signature.trim():'';
+        if(signed&&(!data.signature||/[<>]|https?:|www\./i.test(data.signature))){
+          err.textContent='Escribe un nombre de batalla sin enlaces ni etiquetas.';
+          dialog.querySelector('[name=signature]').focus();return false;
+        }
         if(!data.rating&&!data.review){err.textContent='Elige una nota o escribe una reseña.';return false}
       }
       submit.disabled=true;
@@ -4135,6 +4339,15 @@ function opinionEditor(item,mine,remove=false){
       });
       return false;
     });
+  if(!remove){
+    const fields=dialog.querySelector('form').elements;
+    fields.byline.onchange=()=>{
+      const signed=fields.byline.value==='signed';
+      $('#penName').hidden=!signed;
+      fields.signature.disabled=!signed;
+    };
+    fields.byline.onchange();
+  }
   const copyRating=$('#copyRating');
   if(copyRating)copyRating.onclick=()=>{dialog.querySelector('[name=rating]').value=item.inPlan.rating};
   const copy=$('#copyReview');
@@ -4276,6 +4489,10 @@ function drawIndexPage(){
     if(!inShelf(b)||!inSelection(b))return;
     if(scope.startsWith('all:')?!b.series.startsWith(scope.slice(4)):scope&&scope!==b.series)return;
     const search=terms([b.title,b.author,b.series,b.blurb,b.inPlan?.title,DEFAULT_BOOKS[b.base-1]?.title,
+      /^(Los Caminantes|Cómic · (Los Caminantes|The Walking Dead|Zombi)|Manga · El planeta de los zombis|Zombi|Apocalipsis Z)/.test(b.series)||b.title==='Guerra mundial Z'?'zombi zombie zombis zombies':'',
+      b.series.includes('The Walking Dead')?'cómics TWD':'',
+      b.title==='Odisea'?'La Odisea':'',b.title==='El conde de Montecristo'?'Alejandro Dumas':'',
+      b.series==='Odisea en el espacio'?'Odisea espacial Arthur C. Clarke':'',
       b.series.includes('Primarcas')?'primarchs primarca':'' ,b.series.includes('Tierra Media')?'Tolkien Tierra Media Señor de los Anillos':'',b.series.includes('Nacidos')?'Mistborn':''].join(' '));
     if(query&&!query.split(' ').every(s=>search.includes(s)))return;
     results.push(i);

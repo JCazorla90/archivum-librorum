@@ -882,6 +882,17 @@ dialog .chooseCover{margin-bottom:12px}
 #folio:has(.hearing) button{color:#f6e5c4;background:#321f20;border-color:#a57b45}
 .hearing{display:grid;grid-template-columns:29% minmax(0,1fr);align-items:center;gap:18px;margin:16px 0 22px;overflow-wrap:anywhere}
 .censure{display:grid;grid-template-columns:58px minmax(0,1fr);align-items:center;text-align:left;gap:12px;border-block:3px double var(--gold);padding:9px 0;margin:6px 0 14px;overflow-wrap:anywhere}
+.pleas{margin:-4px 0 15px}
+#folio .pleas [hidden],#sentence[hidden]{display:none!important}
+#folio .pleas button,#sentence button{border:1px solid var(--gold);white-space:normal;text-align:left;min-height:44px;padding:8px 12px;font:18px/1.1 'EB Garamond',Georgia,serif}
+#folio .plead{color:var(--red);justify-content:center;width:100%}
+#excuses{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr));gap:6px;margin-top:8px}
+#excuses button:last-child{grid-column:1/-1}
+.verdict:not(:empty),#sentence{padding:12px 14px;text-align:left;border:3px double var(--gold);background:var(--wash);overflow-wrap:anywhere;font:19px/1.22 'EB Garamond',Georgia,serif}
+.verdict b,.verdict strong,#sentence b{display:block;color:var(--red);margin:7px 0 3px}
+#folio .verdict small{display:block;color:var(--ink);font:16px/1.25 'EB Garamond',Georgia,serif;margin:6px 0}
+#sentence{margin-bottom:16px}
+#sentence p{margin:5px 0 10px}
 .censure svg{width:100%;height:auto}
 .censure b{display:block;color:var(--red);font:600 16px var(--display)}
 #folio .censure p{font:18px/1.16 'EB Garamond',Georgia,serif;margin:3px 0 0}
@@ -1094,6 +1105,7 @@ body.browsing #rooms a:not(:hover){color:var(--ink);text-decoration:none}
   </div>
   <div class="dossier">
     <div>
+      <section id="sentence" hidden aria-label="Penitencia del Inquisidor"></section>
       <section id="watchPanel" aria-label="Sesión de lectura"></section>
       <label class="calibrate">Ritmo estimado <input id="pace" type="number" min="1" max="1000" required inputmode="numeric"> págs./hora</label>
       <p class="rubric">Páginas y tiempo estimado a tu ritmo. Despliega un bloque y pulsa un título para anotar tu avance.</p>
@@ -2792,6 +2804,93 @@ function inSelection(b){
   }
 }
 let lexMatches=[],lastPick=null;
+// El veredicto es local a la lista. Solo las sesiones guardadas cuentan páginas.
+const pleas=[
+  ['Estaba de oferta.',10,'Te han rebajado el precio. Yo te rebajo la condena de veinte páginas a diez.'],
+  ['Es para completar la saga.',25,'¿Completar la saga? De momento solo has completado la estantería.'],
+  ['Me lo recomendó el servocráneo.',15,'El servocráneo ha negado los cargos. Dice que tú pulsaste «Otra herejía».'],
+  ['Era la última unidad.',20,'Qué casualidad. También era mi última absolución y acaba de llevársela otro hermano.'],
+  ['Confieso. Quería otro libro.',5,'La sinceridad es una virtud imperial. Cinco páginas y aquí no ha pasado nada.']
+];
+const sentenceKey=key+'.penitencia';
+function sentence(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(sentenceKey));
+    if(!Number.isInteger(saved?.plea)||!pleas[saved.plea]||!Number.isSafeInteger(saved.start))return;
+    const goal=pleas[saved.plea][1];
+    if(saved.completed)return {...saved,goal,pages:goal};
+    let pages=0;
+    for(const book of state.books){
+      for(const log of book.sessions||[])if(log.end>saved.start)pages+=log.to-log.from;
+    }
+    if(pages>=goal){
+      try{localStorage.setItem(sentenceKey,JSON.stringify({...saved,completed:Date.now()}))}
+      catch{toast('No se pudo guardar la absolución.')}
+    }
+    return {...saved,goal,pages:Math.min(goal,pages)};
+  }catch{return null}
+}
+function verdictText(s){
+  if(s.pages>=s.goal)return 'Penitencia cumplida. Quedas absuelto hasta la próxima oferta.';
+  return `Penitencia de ${s.goal} páginas · ${s.pages} de ${s.goal} leídas`;
+}
+function drawSentence(){
+  const panel=$('#sentence'),s=sentence();
+  panel.hidden=!s;
+  if(!s)return;
+  const done=s.pages===s.goal;
+  panel.innerHTML=`<b>Ordo Hereticus · ${done?'Absolución':'Penitencia en curso'}</b>
+    <p>«${pleas[s.plea][0]}» · ${verdictText(s)}</p>
+    <button type="button">${done?'Archivar absolución':'Ya las he leído sin cronómetro'}</button>`;
+  panel.querySelector('button').onclick=()=>{
+    if(sentence()?.start!==s.start)return drawSentence();
+    try{localStorage.removeItem(sentenceKey)}catch{return toast('No se pudo archivar la penitencia.')}
+    panel.hidden=true;
+    $('#missionTitle').focus({preventScroll:true});
+    toast(done?'Absolución archivada.':'Varek acepta tu palabra. Quedas absuelto.');
+  };
+}
+function pleaChoices(){
+  return `<div class="pleas">
+    <button type="button" class="plead" aria-expanded="false" aria-controls="excuses">Alegar en mi defensa</button>
+    <div id="excuses" hidden>${pleas.map(([label],i)=>`<button type="button" data-plea="${i}">${label}</button>`).join('')}</div>
+    <div class="verdict" role="status" tabindex="-1"></div>
+  </div>`;
+}
+function answerVarek(event){
+  const button=event.target.closest('.pleas button');
+  if(!button)return;
+  const panel=button.closest('.pleas'),choices=panel.querySelector('#excuses');
+  if(button.classList.contains('plead')){
+    choices.hidden=!choices.hidden;
+    button.setAttribute('aria-expanded',String(!choices.hidden));
+    return;
+  }
+  const plea=Number(button.dataset.plea),[excuse,goal,reply]=pleas[plea];
+  const verdict=panel.querySelector('.verdict');
+  panel.querySelector('.plead').hidden=choices.hidden=true;
+  verdict.innerHTML=`<i>«${excuse}»</i><b>Varek Thorne</b>${reply}<strong>Lee ${goal} páginas de tu lista.</strong>`;
+  const active=sentence();
+  const accept=()=>{
+    const result=document.createElement('small');
+    try{
+      localStorage.setItem(sentenceKey,JSON.stringify({plea,start:Date.now()}));
+      result.textContent='Anotado en Registros de misión de este navegador. Guarda tus sesiones allí o declara la lectura a mano.';
+    }catch{result.textContent='No he podido guardar la penitencia en este navegador.'}
+    verdict.append(result);
+    verdict.focus();
+  };
+  if(active&&active.pages<active.goal){
+    verdict.insertAdjacentHTML('beforeend',`<small>Sigue vigente tu condena anterior. Llevas ${active.pages} de ${active.goal} páginas.</small><button type="button">Sustituir la penitencia y empezar de cero</button>`);
+    verdict.querySelector('button').onclick=()=>{
+      if(sentence()?.start!==active.start)return toast('La penitencia ha cambiado. Consulta Registros de misión.');
+      verdict.querySelector('small').remove();
+      verdict.querySelector('button').remove();
+      accept();
+    };
+    verdict.focus();
+  }else accept();
+}
 function censure(){
   const pending=state.books.filter(b=>b.status==='pendiente');
   if(!pending.length)return '';
@@ -2808,7 +2907,7 @@ function censure(){
   }
   if(count>=20)lines.push('He contado '+backlog+'. El servocráneo ha pedido el traslado a un frente más tranquilo.');
   if(order)lines.push('Hermano, tienes '+backlog+'. Deja de llamar «misión conjunta» a tus compras.');
-  return `<div class="censure">${$('#portrait').innerHTML}<div><b>Inquisidor Varek Thorne</b><p>${lines[Math.floor(Math.random()*lines.length)]}</p></div></div>`;
+  return `<div class="censure">${$('#portrait').innerHTML}<div><b>Inquisidor Varek Thorne</b><p>${lines[Math.floor(Math.random()*lines.length)]}</p></div></div>${pleaChoices()}`;
 }
 function recommendBook(automatic=false){
   if(!automatic)nextTemptation=Math.max(nextTemptation,Date.now()+300000);
@@ -2942,7 +3041,12 @@ function showFolio(item,reason='',more=false){
   $('#seeCycle').onclick=()=>{dialog.close();if($("#codex").hidden)browse(true);filterCodex(item.series);$('#cycle').focus()};
   if(!item.inPlan)$('#planBook').onclick=()=>{
     const {title,author,coverUrl}=item;
+    const plea=dialog.querySelector('.pleas:has(.verdict:not(:empty))');
     editBook(null,null,{title,author,coverUrl,realCover:!!coverUrl});
+    if(plea&&dialog.querySelector('.pleas')){
+      dialog.querySelector('.censure').remove();
+      dialog.querySelector('.pleas').replaceWith(plea);
+    }
   };
 };
 
@@ -3159,6 +3263,7 @@ function mission(open){
 function drawRecords(){
   if($('#records').hidden)return;
   $('#missionTitle').textContent=order?'Mi avance en la Cofradía':'Mi biblioteca';
+  drawSentence();
   drawWatch();
   $('#pace').value=pace;
   drawLedger();
@@ -3637,7 +3742,7 @@ function signOut(){
       clearTimeout(timeout);
       localStorage.removeItem(identityKey);
       identity=null;
-      for(const k of keys)localStorage.removeItem(k);
+      for(const k of keys){localStorage.removeItem(k);localStorage.removeItem(k+'.penitencia')}
       location.replace(location.pathname);
     }catch{$('#signOutStatus').textContent='Hay cambios pendientes. Sincroniza las dos listas antes de cerrar sesión.'}
     return false;
@@ -3785,6 +3890,7 @@ function selectPersonal(){
 
 
 const dialog=$('#folio');
+dialog.addEventListener('click',answerVarek);
 function modal(title,body,ok,submit){
   dialog.innerHTML=`<form><div class="top"><h2 id="heading">${esc(title)}</h2>${button('close','close','Cerrar')}</div>
     ${body}${ok?`<div class="bottom"><button type="button" data-action="close">Cancelar</button><button type="submit" class="primary">${ok}</button></div>`:''}</form>`;

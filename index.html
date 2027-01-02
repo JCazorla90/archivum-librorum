@@ -868,6 +868,18 @@ dialog .chooseCover{margin-bottom:12px}
 #cropTools select,#resetCrop{padding:5px;font-size:15px}
 #tribunal:not([hidden]){display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 #tribunal button,#acts button,#directory button,#league button,#goWorld{border:1px solid var(--gold);min-height:44px;padding:8px 12px;white-space:normal;overflow-wrap:anywhere}
+#ballot{overflow-wrap:anywhere}
+#chapterVote,#openBallot{color:var(--red);font-weight:bold}
+#ballot .candidate{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;text-align:left;gap:12px;width:100%;margin:8px 0;padding:9px;border:1px solid var(--line);white-space:normal;background:var(--wash);font-size:18px}
+#ballot .candidate[aria-pressed=true],#ballot .elected{border:3px double var(--green);padding:7px}
+#ballot .candidate .lexArt{padding:0;border:0;margin:0}
+#ballot .candidate em,#ballot .candidate small{display:block;margin-top:3px}
+#ballot small,#countVotes [role=status]{font:13px/1.45 var(--mono);color:var(--green)}
+#ballot .candidate b{color:var(--red);font:600 14px var(--display)}
+#ballot .lexActions{margin:12px 0 0}
+#ballot button:not(.candidate){min-height:44px;padding:8px 12px;border:1px solid var(--gold);white-space:normal}
+#ballot p{font-size:18px;line-height:1.28;margin:10px 0}
+#ballot [role=alert]:empty{display:none}
 #jointReading{color:var(--red);font-weight:bold}
 .council{overflow-wrap:anywhere}
 .council details{border-block:1px solid var(--line);margin:8px 0}
@@ -1128,7 +1140,7 @@ body.browsing #rooms a:not(:hover){color:var(--ink);text-decoration:none}
   <button id="sync" data-action="sync">Sincronizando…</button>
 </div>
 <div id="pact" hidden></div>
-<div id="tribunal" hidden><button id="jointReading">Lectura conjunta</button><button id="ranking">Clasificación</button><button id="accuse">Denunciar por herejía</button><button id="summons" hidden>Defenderme</button></div>
+<div id="tribunal" hidden><button id="jointReading">Lectura conjunta</button><button id="chapterVote" hidden>Votación</button><button id="ranking">Clasificación</button><button id="accuse">Denunciar por herejía</button><button id="summons" hidden>Defenderme</button></div>
 <details id="acts" hidden>
   <summary>Actas de herejía</summary>
   <div class="dockets"></div>
@@ -4436,7 +4448,166 @@ function refreshCouncil(){
   if(focus)document.getElementById(focus)?.focus({preventScroll:true});
   dialog.scrollTop=scroll;
 }
-function jointReading(index=0){
+// Una ronda por cofradía. Las candidaturas se cifran con la clave de la sala.
+let chapterPoll=null,pollRequest=0,voting=false;
+function voteLabel(){
+  if(!chapterPoll||chapterPoll.cancelled)return 'Abrir votación';
+  if(chapterPoll.closed)return 'Ver sentencia';
+  return chapterPoll.eligible&&chapterPoll.mine===null?'Votar ahora':'Ver votación';
+}
+function pollButtons(){
+  const link=$('#chapterVote'),action=$('#openBallot');
+  link.hidden=!chapterPoll||chapterPoll.cancelled;
+  link.textContent=voteLabel();
+  if(action)action.textContent=voteLabel();
+}
+async function ballotCall(data={op:'ballot'}){
+  const writing=data.op!=='ballot';
+  if(voting)return;
+  const rev=++pollRequest;
+  if(writing)voting=true;
+  const old=chapterPoll;
+  try{
+    const {poll}=await guildCall({room:roomName,...data});
+    if(rev!==pollRequest)return;
+    if(poll){
+      const ids=await cipher(await artSecret(roomName),'ballot',poll.books,true);
+      if(!Array.isArray(ids)||ids.length!==poll.counts.length||new Set(ids).size!==ids.length)throw Error('books');
+      const books=ids.map(id=>folios.find(b=>opinionKey(b)===id));
+      if(books.some(b=>!b))throw Error('books');
+      poll.entries=books;
+    }
+    if(rev!==pollRequest)return;
+    chapterPoll=poll;
+    pollButtons();
+    if(old&&!old.closed&&poll?.closed&&!poll.cancelled)toast('Varek ha dictado sentencia.');
+    return true;
+  }finally{if(writing)voting=false}
+}
+function ballotError(err){
+  if(err.message==='books')return 'No se pudieron leer las candidaturas. Actualiza el Codex.';
+  if(err.message==='409')return 'La ronda ha cambiado. Consulta el recuento actual.';
+  if(err.message==='403')return 'No puedes realizar esta acción en esta ronda.';
+  if(err.message==='400')return 'Hacen falta al menos dos hermanos y dos candidaturas.';
+  return 'No se ha podido confirmar la votación. Comprueba la conexión e inténtalo de nuevo.';
+}
+async function submitBallot(data){
+  if(voting)return;
+  const panel=$('#ballot');
+  if(!panel)return;
+  panel.setAttribute('aria-busy','true');
+  panel.querySelectorAll('button').forEach(button=>button.disabled=true);
+  try{
+    if(await ballotCall(data)&&panel.isConnected&&dialog.open)drawBallot();
+  }catch(err){
+    if(panel.isConnected&&dialog.open){
+      panel.removeAttribute('aria-busy');
+      panel.querySelector('[role=alert]').textContent=ballotError(err);
+      panel.querySelectorAll('button').forEach(button=>button.disabled=false);
+      if(err.message==='409')openVote();
+    }else toast(ballotError(err));
+  }
+}
+function ballotModal(title,content){
+  modal(title,`<div id="ballot">${content}<p role="alert"></p></div>`);
+  dialog.scrollTop=0;hydrateImages();
+}
+async function openVote(proposals=null){
+  ballotModal('Votación del capítulo','<p>Consultando el recuento…</p>');
+  const panel=$('#ballot');
+  try{
+    while(voting&&panel.isConnected&&dialog.open)await new Promise(resolve=>setTimeout(resolve,80));
+    if(!panel.isConnected||!dialog.open||!await ballotCall()||!panel.isConnected||!dialog.open)return;
+    if(proposals&&(!chapterPoll||chapterPoll.cancelled))return previewBallot(proposals);
+    drawBallot();
+  }catch(err){
+    if(!panel.isConnected||!dialog.open)return;
+    ballotModal('Votación del capítulo',`<p>${esc(ballotError(err))}</p><button type="button" id="retryVote">Reintentar</button>`);
+    $('#retryVote').onclick=()=>openVote(proposals);
+  }
+}
+function ballotRow(book,i,poll){
+  const mine=poll?.mine===i,won=poll?.winner===i,n=poll?.counts[i];
+  const canVote=poll&&!poll.closed&&poll.eligible;
+  const tag=canVote?'button':'div';
+  return `<${tag} class="candidate${won?' elected':''}" ${canVote?`type="button" data-choice="${i}" aria-pressed="${mine}"`:''}>
+    ${codexArt(book)}<span><strong>${esc(book.title)}</strong><em>${esc(book.author)}</em>
+    ${poll?`<small>${n} ${n===1?'voto':'votos'}${mine?' · Tu voto':''}${won?' · Elegido':''}</small>`:''}</span>
+    ${canVote?`<b>${mine?'✓':'Votar'}</b>`:''}</${tag}>`;
+}
+function previewBallot(books){
+  const previous=chapterPoll?.round||null;
+  if(books.length<2){
+    ballotModal('Votación del capítulo','<p>Varek necesita al menos dos propuestas fuera de la lista común.</p>');return;
+  }
+  ballotModal('Abrir votación',`<p>Un voto por hermano. Podréis cambiarlo hasta el cierre. Al votar todos, Varek resolverá los empates por sorteo entre los más votados.</p>${previous&&!chapterPoll.cancelled?'<p>La nueva ronda sustituirá la sentencia anterior.</p>':''}
+    ${books.map((b,i)=>ballotRow(b,i)).join('')}
+    <div class="lexActions"><button type="button" id="voteBack">Volver</button><button type="button" id="startVote" class="primary">Abrir ronda</button></div>`);
+  $('#voteBack').onclick=()=>jointReading();
+  $('#startVote').onclick=async e=>{
+    const button=e.currentTarget;
+    button.disabled=true;
+    try{
+      const payload=await cipher(await artSecret(roomName),'ballot',books.map(opinionKey));
+      if(!button.isConnected||!dialog.open)return;
+      await submitBallot({op:'startBallot',previous,books:payload,n:books.length});
+    }catch{toast('No se pudieron preparar las candidaturas.')}
+    finally{button.disabled=false}
+  };
+}
+function drawBallot(){
+  const p=chapterPoll;
+  if(!p||p.cancelled){
+    ballotModal('Votación del capítulo',`<p>${p?'Ronda anulada.':'No hay una votación abierta.'}</p><button type="button" id="findPicks">Ver propuestas</button>`);
+    $('#findPicks').onclick=()=>jointReading();return;
+  }
+  const voted=p.counts.reduce((a,b)=>a+b,0);
+  const winner=p.entries[p.winner];
+  const tied=winner&&p.counts.filter(n=>n===p.counts[p.winner]).length>1;
+  const verdict=tied?`¡Empate! Os di una urna y me habéis devuelto una guerra civil. He sorteado las obras empatadas. Leeréis «${winner.title}». La próxima vez someto vuestros marcapáginas a interrogatorio.`:
+    winner?`«${winner.title}» gana la votación. Ahora viene la parte que tanto teméis. Leerlo.`:'';
+  const listed=winner&&state.books.some(b=>sameVolume(winner,b));
+  ballotModal(winner?'Sentencia de Varek':'Votación del capítulo',`<section id="countVotes">
+    ${winner?`<div class="censure">${$('#portrait').innerHTML}<div><b>${tied?'Empate · Fallo inquisitorial':'Inquisidor Varek Thorne'}</b><p>${esc(verdict)}</p></div></div>`:''}
+    <p role="status">${voted} de ${p.total} votos · ${winner?'Ronda cerrada':p.eligible?p.mine===null?'Elige una lectura':'Puedes cambiar tu voto':'Te incorporaste después de abrir la ronda'}</p>
+    ${p.entries.map((b,i)=>ballotRow(b,i,p)).join('')}
+    ${!winner?'<p>La ronda se cierra al votar todos. Varek sorteará cualquier empate.</p>':''}
+    <div class="lexActions">
+    ${!winner&&p.admin?`<button type="button" id="endVote">${voted<2?'Anular ronda':'Cerrar y resolver'}</button>`:''}
+    ${winner?`<button type="button" id="newVote">Nueva ronda</button>${listed?'<small>Ya está en la lista común</small>':'<button type="button" id="addWinner" class="primary">Añadir a la lista común</button>'}`:''}
+    </div></section>`);
+  for(const button of dialog.querySelectorAll('[data-choice]'))button.onclick=()=>{
+    const pick=Number(button.dataset.choice);
+    if(pick!==p.mine)submitBallot({op:'castBallot',round:p.round,pick});
+  };
+  if($('#endVote'))$('#endVote').onclick=()=>{
+    const cancel=voted<2;
+    ballotModal(cancel?'Anular ronda':'Cerrar votación',`<p>${cancel?'Se anulará la ronda sin elegir un libro.':'Quedan hermanos sin votar. Varek decidirá con los votos recibidos.'}</p>
+      <div class="lexActions"><button type="button" id="keepVote">Volver</button><button type="button" id="resolveVote" class="primary">Confirmar</button></div>`);
+    $('#keepVote').onclick=()=>openVote();
+    $('#resolveVote').onclick=()=>submitBallot({op:'endBallot',round:p.round,cancel});
+  };
+  if($('#addWinner'))$('#addWinner').onclick=()=>editBook(null,null,{title:winner.title,author:winner.author,coverUrl:winner.coverUrl,realCover:!!winner.coverUrl});
+  if($('#newVote'))$('#newVote').onclick=()=>jointReading(0,true);
+}
+async function refreshVote(){
+  if(document.hidden||voting||$('#ballot')&&!$('#countVotes')&&dialog.open)return;
+  const before=chapterPoll;
+  try{
+    if(!await ballotCall()||!dialog.open||!$('#countVotes'))return;
+    const warning=$('#ballot [role=alert]');
+    if(warning.textContent==='Sin actualizar. Reintentando…')warning.textContent='';
+    if(same(before,chapterPoll))return;
+    const focus=document.activeElement.dataset.choice;
+    const scroll=dialog.scrollTop;
+    drawBallot();
+    if(!chapterPoll?.closed){
+      dialog.querySelector('[data-choice="'+focus+'"]')?.focus({preventScroll:true});
+      dialog.scrollTop=scroll;
+    }
+  }catch{if(dialog.open&&$('#countVotes'))$('#ballot [role=alert]').textContent='Sin actualizar. Reintentando…'}
+}
+function jointReading(index=0,newRound=false){
   prepareIndex();
   const members=councilMembers(),profiles=members.filter(m=>m.tags.length);
   const verdict=jointVerdict(profiles,index);
@@ -4451,12 +4622,14 @@ function jointReading(index=0){
   }).sort((a,b)=>b.hits.length-a.hits.length||b.extra-a.extra||a.tie-b.tie);
   const choices=ranked.some(x=>x.hits.length)?ranked.filter(x=>x.hits.length):ranked;
   const pick=choices.length?choices[index%choices.length]:null,book=pick?.book;
+  const ballotBooks=Array.from({length:Math.min(3,ranked.length)},(_,i)=>ranked[(ranked.indexOf(pick)+i)%ranked.length].book);
+  if(newRound)return previewBallot(ballotBooks);
   modal('Lectura conjunta',`<section class="council" data-index="${index}">
     <div class="censure">${$('#portrait').innerHTML}<div><b>Inquisidor Varek Thorne</b><p>${esc(verdict.line)}</p></div></div>
     <details><summary>${esc(verdict.label)}</summary>
     <p>Participan ${profiles.length} de ${members.length}. Para cada pareja se cuentan dos veces los gustos comunes y se dividen por el total de gustos de ambos. La afinidad es la media de esas coincidencias.</p>
     ${members.map(m=>`<p><b>${esc(m.name)}${m.own?' · Tú':''}</b> · ${esc(m.excluded?'Fuera del juicio':m.tags.join(', ')||'Sin datos')}${m.tags.length&&!m.chosen?' (por lecturas comunes)':''}</p>`).join('')}</details>
-    <button type="button" id="myTastes">Mis gustos</button>
+    <button type="button" id="myTastes">Mis gustos</button> <button type="button" id="openBallot">${voteLabel()}</button>
     ${book?`<div class="jointPick">${codexArt(book)}<div>
       <small>${pick.hits.length?'Coincide con '+pick.hits.length+' de '+profiles.length+' perfiles':'Exploración del Codex'}</small>
       <h3>${esc(book.title)}</h3><em>${esc(book.author)}</em></div></div>
@@ -4467,6 +4640,7 @@ function jointReading(index=0){
     '<p>No quedan propuestas fuera de la lista común.</p>'}
     </section>`);
   $('#myTastes').onclick=editTastes;
+  $('#openBallot').onclick=()=>openVote(ballotBooks);
   if($('#anotherJoint'))$('#anotherJoint').onclick=()=>jointReading(index+1);
   if(book)$('#jointPlan').onclick=()=>editBook(null,null,{title:book.title,author:book.author,coverUrl:book.coverUrl,realCover:!!book.coverUrl});
   hydrateImages();
@@ -5819,6 +5993,12 @@ function initSync(){
     $('#tribunal').hidden=false;
     $('#accuse').onclick=denounce;$('#summons').onclick=()=>summon(casesFor().find(c=>c.target.seat===mySeat&&!c.reply)?.charge.id);
     $('#ranking').onclick=standings;
+    $('#chapterVote').onclick=()=>openVote();
+    setTimeout(refreshVote,0);
+    document.addEventListener('visibilitychange',refreshVote);
+    window.addEventListener('online',refreshVote);
+    setInterval(()=>{if(!dialog.open||!$('#countVotes'))refreshVote()},60000);
+    setInterval(()=>{if(dialog.open&&$('#countVotes'))refreshVote()},10000);
     $('#jointReading').onclick=()=>{jointReading();schedule(0)};
     $('h1').textContent=guildName;
     $('.sub').textContent='Una hermandad · Un códice';

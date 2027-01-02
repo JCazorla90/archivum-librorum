@@ -1083,6 +1083,21 @@ body.browsing #rooms a:not(:hover){color:var(--ink);text-decoration:none}
 .reviewOptions input[name=signature]{padding:10px;border:1px solid var(--gold);background:var(--wash);color:var(--ink);font:inherit}
 .reviewOptions input[type=checkbox]{width:17px;height:17px;vertical-align:middle}
 #opinionError:empty{display:none}
+.bench>div:where(:not(#transcript)),.dissent>div{display:grid;grid-template-columns:74px minmax(0,1fr);align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--line);text-align:left}
+.bench>div:first-child{grid-template-columns:clamp(84px,22vw,114px) minmax(0,1fr);border-bottom:3px double var(--gold)}
+.effigy{display:block;width:100%;height:auto;outline:1px solid var(--gold);outline-offset:1px}
+.bench small{font:12px/1.3 var(--mono);letter-spacing:.04em}
+.bench h3{margin:4px 0;font:600 19px/1.15 var(--display);color:var(--red)}
+#folio .bench p,.dissent{margin:0;font:18px/1.2 'EB Garamond',Georgia,serif;color:var(--ink);overflow-wrap:anywhere}
+.bench #debate{margin:15px auto;display:block;padding:10px;border:1px solid var(--gold)}
+.dissent{grid-column:1/-1;border-top:1px solid var(--gold);font-size:17px}
+.dissent>div{grid-template-columns:38px minmax(0,1fr);padding:8px 0;gap:10px}
+.dissent b{display:block;color:var(--red);font:600 15px var(--display)}
+.dissent>div:last-child{border:0}
+#rooms #convene{border:none;font:600 17px 'EB Garamond',serif;color:var(--ink)}
+#ravenReport,#stacks>.censure{max-width:760px;margin:12px auto}
+#ravenReport .censure p,#stacks .censure p{margin:3px 0;font:18px/1.2 'EB Garamond',Georgia,serif}
+@media(max-width:500px){.bench>div:where(:not(#transcript)){grid-template-columns:60px minmax(0,1fr);gap:10px}.bench>div:first-child{grid-template-columns:78px minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -1136,6 +1151,7 @@ body.browsing #rooms a:not(:hover){color:var(--ink);text-decoration:none}
   <a id="brothers" href="?cofradia">Cofradía de los Chorreras</a>
   <button id="lexTab" aria-controls="codex" aria-pressed="false">Codex Omnissiah</button>
   <button id="logTab" aria-controls="records" aria-pressed="false">Registros de misión</button>
+  <button id="convene">Tribunal inquisitorial</button>
   <button id="invite" data-action="invite">Invitar</button>
   <button id="sync" data-action="sync">Sincronizando…</button>
 </div>
@@ -1157,7 +1173,7 @@ body.browsing #rooms a:not(:hover){color:var(--ink);text-decoration:none}
 <section id="codex" hidden aria-labelledby="codexName">
   <div class="dispatch">
     <div><small>BIBLIOTHECA MECHANICUS</small><h2 id="codexName" tabindex="-1">Codex Omnissiah</h2></div>
-    <button id="bestRated" aria-pressed="false">★ Mejor valorados</button><button id="guideMode" aria-pressed="false">Guías de lectura</button><button id="contribute">Aportar al Codex</button><button id="recommend" title="Sugerencias de Varek según tus lecturas y notas">Recomendaciones para ti</button><button id="exitCodex">Volver a la lista</button>
+    <button id="bestRated" aria-pressed="false">★ Mejor valorados</button><button id="guideMode" aria-pressed="false">Guías de lectura</button><button id="contribute">Aportar al Codex</button><button id="recommend" title="Sugerencias de Amberley Vail según tus lecturas y notas">Recomendaciones para ti</button><button id="exitCodex">Volver a la lista</button>
   </div>
   <select id="routeName" aria-label="Guía de lectura" hidden></select>
   <div id="lexTools">
@@ -1180,9 +1196,9 @@ body.browsing #rooms a:not(:hover){color:var(--ink);text-decoration:none}
     <div><small>REGISTROS DE MISIÓN</small><h2 id="missionTitle" tabindex="-1"></h2></div>
     <button id="showAnnual">Anuario ↓</button><button id="backCatalog">Volver a la lista</button>
   </div>
-  <div class="dossier">
+  <div id="ravenReport"></div><div class="dossier">
     <div>
-      <section id="sentence" hidden aria-label="Penitencia del Inquisidor"></section>
+      <section id="sentence" hidden aria-label="Penitencia del Tribunal"></section>
       <section id="watchPanel" aria-label="Sesión de lectura"></section>
       <label class="calibrate">Ritmo estimado <input id="pace" type="number" min="1" max="1000" required inputmode="numeric"> págs./hora</label>
       <p class="rubric">Páginas y tiempo estimado a tu ritmo. Despliega un bloque y pulsa un título para anotar tu avance.</p>
@@ -1216,30 +1232,7 @@ body.browsing #rooms a:not(:hover){color:var(--ink);text-decoration:none}
     <button id="dismissAlarm" type="button">Cerrar alerta</button>
   </div>
 </div>
-<template id="portrait">
-<svg viewBox="0 0 180 214" aria-hidden="true" fill="#231919" stroke="#1b1211" stroke-linejoin="round">
- <path fill="#501b20" d="M1 1H179V213H1Z"/><path fill="#772829" stroke="#c89d60" stroke-width="2" d="M7 208V54L40 21 90 5 140 21 173 54V208Z"/>
- <g fill="none" stroke="#ce9d5a"><circle cx="90" cy="93" r="73"/><circle cx="90" cy="93" r="67" stroke-dasharray="2 5" stroke-width="6"/><path d="M14 92H166M90 14V170M31 38L148 155M149 38L32 155"/></g>
- <path d="M0 211V174L40 152 18 105 67 124H120L165 103 141 153 180 176V212" fill="#231c21" stroke="#c4954f" stroke-width="3"/>
- <path d="M28 117L84 173 65 198 47 153ZM154 116L98 173 114 197 135 155Z" fill="#912b27"/>
- <path d="M50 72L55 120 67 145 93 164 119 144 129 111 128 71Z" fill="#bb8156"/>
- <path d="M54 95L70 111 84 108 77 121 63 120 70 134 88 136 101 125 82 120 93 89 123 82 126 116 116 143 96 155 79 150 62 134Z" fill="#875237" stroke="none"/>
- <path d="M90 91L85 113 78 121 96 122M67 128L86 125 111 129M60 92L81 96 75 101 62 99" stroke-width="3" fill="none"/>
- <path d="M51 81L58 122 67 133 81 126 105 126 117 132 128 109 126 141 110 161 94 174 72 157 55 138Z" fill="#9c8b74"/>
- <path d="M58 123L69 147 66 137 80 153 78 143 89 161 94 149 96 165 118 140 107 146 119 133 126 124M75 135L91 131 107 135 88 136Z" fill="#46332a" stroke="none"/>
- <path d="M64 86L80 94 58 91ZM72 84L64 116" stroke="#533127" stroke-width="2"/>
- <path d="M62 96H79L72 99H66Z" fill="#ffe1a0"/>
- <path d="M113 101L129 120 135 116 122 95Z" fill="#c99a51"/>
- <circle cx="109" cy="96" r="19" fill="#322329" stroke="#d4ae6c" stroke-width="3"/>
- <circle cx="109" cy="96" r="14" fill="#621e22" stroke="#c99a51" stroke-dasharray="3 4"/>
- <circle class="lens" cx="109" cy="96" r="8" fill="#fe452c"/><circle cx="106" cy="93" r="3" fill="#fff3ba" stroke="none"/>
- <path d="M41 74L51 25 86 13 130 23 140 75Z"/><path d="M43 58L87 50 137 58 140 72 87 65 40 72Z" fill="#8a2424" stroke="#d7a254" stroke-width="2"/>
- <path d="M6 80L40 66 90 59 141 67 175 80 143 88 91 78 32 89Z" stroke="#dbb867" stroke-width="2"/>
- <path d="M77 36H103V42H96V61H103V67H77V61H84V42H77Z" fill="#edc474"/>
- <path d="M13 180L73 208H26ZM167 180L108 208H154Z" fill="#a16e3e"/>
- <path d="M36 167Q90 211 144 167" fill="none" stroke="#dbb16b" stroke-dasharray="4 3" stroke-width="4"/>
- <path d="M90 177L103 191 90 209 77 191Z" fill="#962526" stroke="#dbb16b" stroke-width="3"/>
-</svg></template>
+
 <dialog id="folio" aria-labelledby="heading"></dialog>
 <input type="file" id="file" accept=".json,application/json" hidden>
 <div id="notice" role="status"></div>
@@ -3896,7 +3889,10 @@ function indexRoutes(){
   }
 }
 function routeFor(book){return routeIndex.get(book)?.name}
+let guideDebate;
 function drawRoute(){
+  const name=$('#routeName').value;
+  if(guideDebate?.name!==name)guideDebate={name,html:asideFor('guide')};
   let count=0,read=0;
   const stages=routeStages($('#routeName').value);
   const chronology=/^(DC|Marvel) · Eventos$/.test($('#routeName').value);
@@ -3905,11 +3901,13 @@ function drawRoute(){
     if(status==='leido')read++;
     return `<button type="button" class="folioBook" data-folio="${codexBooks.indexOf(b)}"><b>${++count}</b>${codexArt(b)}<strong>${esc(b.title)}</strong><small>${chronology?esc(b.blurb.split(' · ')[0])+' · ':''}${status==='leido'?'✓ Leído':status==='leyendo'?'Leyendo':status?'En lista':'Ver ficha'}</small>${scoreLabel(b)}</button>`;
   }).join('')}</div></section>`).join('');
+  $('#stacks').insertAdjacentHTML('afterbegin',testimony('eisenhorn',read===count&&count?'Expediente completo. Antes de sellarlo, comprueba los apéndices.':chronology?'He ordenado los tomos por evento. Las consecuencias de una crisis suelen esconderse en la siguiente.':'Sigue los sellos numerados. Si dos tomos se contradicen, conserva ambos como prueba.',null,guideDebate.html));
   $('#lexCount').textContent=`${chronology?'Cronología por tomos · Selección de eventos':'Orden sugerido'} · ${read} de ${count} fichas leídas en esta lista`;
   $('#turnPage').hidden=true;
   hydrateImages();
 }
 function showRoutes(open,name){
+  if(!open)guideDebate=null;
   if(open)$('#bestRated').setAttribute('aria-pressed','false');
   $('#routeName').hidden=!open;
   $('#lexTools').hidden=open;
@@ -4081,7 +4079,7 @@ function denounce(){
     <label>Hermano acusado<select name="accused">${candidates.map(m=>`<option value="${m.seat}">${esc(m.name)}</option>`).join('')}</select></label>
     <label>Cargo<select name="charge">${offences.map((o,i)=>`<option value="${i}">${o}</option>`).join('')}</select></label>
     <label>Pruebas del delito (opcional)<input maxlength="160" name="note" placeholder="Le vi salir de la librería con dos bolsas…"></label>
-    <p>La denuncia y la defensa serán visibles para toda la cofradía. Varek citará al acusado cuando entre.</p></div>`,'Presentar denuncia',d=>{
+    <p>La denuncia y la defensa serán visibles para toda la cofradía. Greyfax citará al acusado cuando entre.</p></div>`,'Presentar denuncia',d=>{
       if(!commitCase({id:randomSecret().slice(0,32),at:Date.now(),to:d.accused,code:Number(d.charge),note:d.note.trim()}))return false;
       dialog.close();toast('Denuncia registrada. Se entregará al sincronizar.');return false;
     });
@@ -4093,7 +4091,7 @@ function summon(id){
   if(!trial)return;
   const {accuser,charge}=trial;
   heard.add(charge.id);dismissAlarm();
-  modal('¡Denuncia de herejía!',`<div class="hearing">${$('#portrait').innerHTML}<div><small>ORDO HERETICUS</small><h3>Inquisidor Varek Thorne</h3>
+  modal('¡Denuncia de herejía!',`<div class="hearing">${likeness('greyfax')}<div><small>ORDO HERETICUS</small><h3>Inquisidora Katarinya Greyfax</h3>
     <p>${esc(battleName(state))}, ${esc(accuser.name)} te acusa de <strong>${esc(offences[charge.code].toLowerCase())}</strong>. ${charge.note?'«'+esc(charge.note)+'»':''} ¿Qué alegas en tu defensa?</p></div></div>
     <label>Alegato público (opcional)<input id="argument" maxlength="160"></label>
     <div id="defense">${excuses.map(([label],i)=>`<button type="button" data-reply="${i}">${label}</button>`).join('')}<button type="button" data-action="close">Declarar más tarde</button></div>`);
@@ -4161,7 +4159,7 @@ function drawSentence(){
     if(!recordSentence({...s,pages:s.goal,archived:true}))return;
     panel.hidden=true;
     $('#missionTitle').focus({preventScroll:true});
-    toast(done?'Absolución archivada.':'Varek acepta tu palabra. Quedas absuelto.');
+    toast(done?'Absolución archivada.':'Greyfax acepta tu palabra. Quedas absuelto.');
   };
 }
 function pleaChoices(){
@@ -4171,7 +4169,120 @@ function pleaChoices(){
     <div class="verdict" role="status" tabindex="-1"></div>
   </div>`;
 }
-function answerVarek(event){
+// Tribunal inquisitorial · miniaturas estáticas y diálogos propios del Archivum
+const court={
+  vail:['Amberley Vail','Presidenta · Recomendaciones','#225052','He revisado las actas. «Solo voy a echar un vistazo» figura justo antes de cada compra.'],
+  eisenhorn:['Gregor Eisenhorn','Custodio del Codex · Guías','#64312b','Un tomo prohibido puede esperar. Un tomo prohibido sin catalogar, jamás.'],
+  greyfax:['Katarinya Greyfax','Denuncias · Penitencias','#49384b','La oferta explica el precio. Aún espero una explicación para el cuarto ejemplar.'],
+  ravenor:['Gideon Ravenor','Registros de misión · Ritmo','#23425a','Percibo una anomalía temporal. Tus cinco minutos en la librería han durado dos horas.'],
+  coteaz:['Torquemada Coteaz','Votaciones · Desempates','#75262a','Si vuelvo a oír «a mí me da igual», lo inscribiré como candidato y os obligaré a leerlo.']
+};
+function likeness(id){
+  const [name,,ground]=court[id],gold='#e4b968',dark='#201b21',bone='#ffe4ad';
+  const path=(d,c=dark)=>`<path d="${d}" fill="${c}"/>`;
+  const ring=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+  const mirror=art=>art+`<g transform="translate(120 0) scale(-1 1)">${art}</g>`;
+  const badge=path('M53 119H67V123H63V135H67V139H53V135H57V123H53Z',gold)+ring(60,129,3,'#b42523');
+  const coat=path('M0 144V119L24 105 13 77 60 97 107 77 96 105 120 119V144',dark)+
+    mirror(path('M0 144V123L26 108 49 144Z',ground)+path('M16 82L55 114 47 128Z',gold)+path('M6 138L24 114 37 138 24 126Z',gold))+badge;
+  function face(strong){
+    return path(strong?'M33 59Q31 22 60 22T87 59L83 88 71 104H49L37 88Z':'M36 58Q35 28 60 28T84 58L80 82 66 101H54L40 82Z',strong?'#cb9068':'#f4c18c')+
+      path('M60 39L82 48 78 79 65 98 57 98 68 89 73 75 62 70 60 78 54 79 60 62Z','#ad6550')+
+      mirror(path('M39 57L56 61 54 64 42 61ZM41 65L56 66 49 70Z')+path('M43 66H54L48 69Z',bone)+ring(49,67,1.5,dark))+
+      path('M59 65L54 79 62 80 57 78Z')+path(strong?'M48 89L56 86H67L72 89Z':'M49 85L59 86 71 84 61 90Z',strong?dark:'#90262a');
+  }
+  let art;
+  if(id==='vail'){
+    art=path('M15 104Q32 92 25 64Q20 21 55 18Q98 10 95 64Q92 96 107 103L82 114H36Z',gold)+coat+face(false)+
+      path('M24 96Q42 85 36 61Q65 59 72 35Q82 59 87 61L84 91Q104 55 87 31Q68 7 39 25Q17 35 24 96Z',gold)+
+      path('M31 79Q27 29 66 25Q38 36 31 79M35 55Q59 42 67 30Q60 52 35 55M76 29L91 56 85 36Z',bone)+
+      mirror(ring(36,80,4,gold)+path('M36 83L40 92 36 98 32 92Z','#73cbbc'))+
+      path('M39 54L55 52 50 50Z')+path('M45 105L60 112 75 105 66 119H54Z',bone)+ring(60,114,5,'#38a29a');
+  }else if(id==='greyfax'){
+    art=mirror(path('M22 104L34 44H60V105Z','#a4a4a9'))+coat+face(false)+
+      path('M6 61L32 46 41 13 74 9 87 43 114 55 82 60 36 58Z')+
+      path('M32 46L35 35 84 32 87 43 63 39Z','#90242d')+
+      path('M5 61L58 42 115 55 64 49Z',gold)+path('M50 24H70V28H64V44H68V48H52V44H56V28H50Z',gold)+
+      ring(72,66,10,gold)+ring(72,66,7,dark)+ring(72,66,4,'#ff4534')+
+      path('M27 86L59 104 93 86 73 113H47Z','#868394')+path('M85 34Q116 26 106 5L93 15 98 16Z','#b73432');
+  }else if(id==='eisenhorn'){
+    art=coat+face(true)+mirror(path('M34 79L27 40 45 21 38 40 43 37 36 50Z','#a89a87')+
+      path('M34 62L42 76 41 87 54 100 48 105 34 88Z','#6a6057')+ring(38,81,3,gold))+
+      path('M44 48L56 51H72M46 43L68 44M71 37L66 59 70 49 76 35M46 74L51 80 46 78Z','none')+
+      path('M45 91L59 95 76 90 69 105H51Z','#56443b')+
+      mirror(path('M0 118L3 95 22 92 41 99 53 130 31 111Z','#96342c'));
+  }else if(id==='ravenor'){
+    art=mirror(path('M0 144V95L13 79V40L33 13H60V144Z','#44505a')+path('M5 133V96L18 89V55H24V101Z',gold))+
+      path('M22 91V45L42 21H78L98 45V91L79 112H41Z')+
+      mirror(path('M25 51L45 26H58V54L29 69Z','#71838a')+path('M31 81L54 92V107L31 92Z','#71838a')+
+      path('M11 144V119L31 105 49 118V144Z')+ring(30,124,8,gold)+ring(30,124,5,'#45697e'))+
+      path('M27 74L57 62H85L57 69Z','#91ebe0')+ring(60,66,9,'#285164')+ring(60,66,5,'#c7ffff')+
+      path('M48 32H72V36H64V53H68V57H52V53H56V36H48Z',gold)+badge;
+  }else{
+    art=coat+face(true)+path('M36 54Q40 20 64 25L47 33Z',bone)+
+      path('M38 71L49 89 59 92 73 88 83 68 80 99 61 117 40 98Z','#6f5143')+
+      path('M47 89L60 85 74 89 60 88Z',dark)+
+      mirror(path('M0 144V101L13 85 33 96 51 115 42 144Z',gold)+path('M0 114L13 93 37 110 17 106Z',bone)+path('M3 133L16 110 39 124 16 117Z','#925329')+ring(20,127,5,dark))+
+      path('M91 102L86 70 98 48 111 55 118 91 103 83Z','#aaa99c')+path('M98 49L84 53 79 62 99 59Z',gold)+ring(101,55,3,'#db3527');
+  }
+  return `<svg class="effigy" viewBox="0 0 120 144" role="img" aria-label="Retrato de ${name}" stroke="#241921" stroke-linejoin="round" stroke-width="1.25">
+    <path d="M0 0H120V144H0Z" fill="${ground}"/>
+    <g stroke="${gold}" fill="none"><circle cx="60" cy="65" r="52"/><circle cx="60" cy="65" r="48" stroke-dasharray="1 4" stroke-width="5"/><path d="M60 0V120M0 65H120M7 12L113 118M7 118L113 12"/></g>
+    ${art}<rect x="3" y="3" width="114" height="138" stroke="${gold}" fill="none"/></svg>`;
+}
+const tribunalMinutes={
+  shelf:[
+    ['greyfax','Solicito el precinto de la cesta.','vail','Denegado. Es la única lista que lleva al día.'],
+    ['eisenhorn','Puede que ese tomo contenga la clave de toda la saga.','greyfax','Que empiece por abrir el primero.'],
+    ['ravenor','Detecto una intención sincera de leerlo.','vail','Anótala junto a las otras. Por orden alfabético, si eres tan amable.']
+  ],
+  joint:[
+    ['coteaz','Que cada hermano defienda su elección en diez palabras.','vail','Concedo doce. Dos se les van en «depende, hermano».'],
+    ['greyfax','Hay que erradicar esa divergencia de gustos.','vail','Katarinya, te pedí una lectura conjunta. Necesito que al final queden lectores.']
+  ],
+  vote:[
+    ['greyfax','Exijo un segundo escrutinio.','coteaz','Concedido. Acabo de contar los votos otra vez. Abrid el libro.'],
+    ['coteaz','Que conste en acta la disciplina del capítulo.','vail','He dejado un espacio en blanco por si llega a manifestarse.']
+  ],
+  guide:[
+    ['greyfax','Ese volumen figura en el índice de obras prohibidas.','eisenhorn','Precisamente. ¿Cómo crees que di con él?'],
+    ['eisenhorn','El apéndice merece una investigación aparte.','vail','Y así, hermanos, es como una trilogía acaba ocupando dos baldas.']
+  ],
+  log:[
+    ['ravenor','Percibo actividad mental incluso con el cronómetro en pausa.','vail','Está eligiendo marcapáginas, Gideon. Descuéntalo.'],
+    ['greyfax','Un día sin lectura constituye una falta de fe.','ravenor','También puede constituir un martes. Necesito más datos.']
+  ]
+};
+function minute([one,a,two,b]){
+  return `<aside class="dissent" aria-label="Discrepancia del tribunal">${[[one,a],[two,b]].map(([id,line])=>
+    `<div>${likeness(id)}<span><b>${court[id][0]}</b> ${line}</span></div>`).join('')}</aside>`;
+}
+let lastDispute=0;
+function asideFor(topic){
+  if(Date.now()-lastDispute<90000||Math.random()>=.23)return '';
+  lastDispute=Date.now();
+  const lines=tribunalMinutes[topic];
+  return minute(lines[Math.floor(Math.random()*lines.length)]);
+}
+function testimony(id,html,topic,exchange=topic?asideFor(topic):''){
+  return `<div class="censure">${likeness(id)}<div><b>${court[id][0]}</b><p>${html}</p></div>${exchange}</div>`;
+}
+function convene(){
+  modal('Tribunal inquisitorial',`<section class="bench">
+    ${Object.entries(court).map(([id,[name,duty,,line]])=>`<div>${likeness(id)}<div><small>${duty}</small><h3>${name}</h3><p>«${line}»</p></div></div>`).join('')}
+    <button id="debate" type="button">Escuchar deliberación</button>
+    <div id="transcript" aria-live="polite"></div><small>Recreación del Archivum · Diálogos originales</small>
+  </section>`);
+  const lines=Object.values(tribunalMinutes).flat();
+  let i=Math.floor(Math.random()*lines.length);
+  $('#debate').onclick=()=>{
+    $('#transcript').innerHTML=minute(lines[i++%lines.length]);
+    $('#debate').textContent='Otra deliberación';
+    $('#transcript').scrollIntoView({block:'nearest'});
+  };
+}
+$('#convene').onclick=convene;
+function answerTribunal(event){
   const button=event.target.closest('.pleas button');
   if(!button)return;
   const panel=button.closest('.pleas'),choices=panel.querySelector('#excuses');
@@ -4183,7 +4294,7 @@ function answerVarek(event){
   const plea=Number(button.dataset.plea),[excuse,goal,reply]=pleas[plea];
   const verdict=panel.querySelector('.verdict');
   panel.querySelector('.plead').hidden=choices.hidden=true;
-  verdict.innerHTML=`<i>«${excuse}»</i><b>Varek Thorne</b>${reply}<strong>Lee ${goal} páginas de tu lista.</strong>`;
+  verdict.innerHTML=`<i>«${excuse}»</i>${testimony('greyfax',reply)}<strong>Lee ${goal} páginas de tu lista.</strong>`;
   const active=sentence();
   const accept=()=>{
     const result=document.createElement('small');
@@ -4206,7 +4317,7 @@ function answerVarek(event){
   }else accept();
 }
 function censure(judgment=''){
-  if(judgment)return `<div class="censure">${$('#portrait').innerHTML}<div><b>Inquisidor Varek Thorne</b><p>${esc(judgment)}</p></div></div>${pleaChoices()}`;
+  if(judgment)return `${testimony('vail',esc(judgment),'shelf')}${pleaChoices()}`;
   const pending=state.books.filter(b=>b.status==='pendiente');
   if(!pending.length)return '';
   const count=pending.length,owned=pending.filter(b=>b.owned).length;
@@ -4222,7 +4333,7 @@ function censure(judgment=''){
   }
   if(count>=20)lines.push('He contado '+backlog+'. El servocráneo ha pedido el traslado a un frente más tranquilo.');
   if(order)lines.push('Hermano, tienes '+backlog+'. Deja de llamar «misión conjunta» a tus compras.');
-  return `<div class="censure">${$('#portrait').innerHTML}<div><b>Inquisidor Varek Thorne</b><p>${lines[Math.floor(Math.random()*lines.length)]}</p></div></div>${pleaChoices()}`;
+  return `${testimony('vail',lines[Math.floor(Math.random()*lines.length)],'shelf')}${pleaChoices()}`;
 }
 // Señales locales. Nunca usamos el texto de las reseñas ni las notas de otros lectores.
 const affinities=[
@@ -4365,7 +4476,7 @@ function editTastes(){
     <p id="tasteInfo" role="status"></p>
     <div class="lexActions"><button type="button" id="inferTastes">Sugerir según mis lecturas</button>
     <button type="button" id="resetTastes">Quitar selección</button></div>
-    <p class="tasteHelp">Las sugerencias se calculan aquí con tus lecturas y notas disponibles en este dispositivo. Sin selección, Varek se guía por los títulos que terminas en la lista común.</p>`,
+    <p class="tasteHelp">Las sugerencias se calculan aquí con tus lecturas y notas disponibles en este dispositivo. Sin selección, Amberley se guía por los títulos que terminas en la lista común.</p>`,
     'Guardar en la cofradía',()=>{
       const next=abstain.checked?false:checks.filter(c=>c.checked).map(c=>c.value);
       if(!same(next,previous)){
@@ -4480,7 +4591,7 @@ async function ballotCall(data={op:'ballot'}){
     if(rev!==pollRequest)return;
     chapterPoll=poll;
     pollButtons();
-    if(old&&!old.closed&&poll?.closed&&!poll.cancelled)toast('Varek ha dictado sentencia.');
+    if(old&&!old.closed&&poll?.closed&&!poll.cancelled)toast('Coteaz ha dictado sentencia.');
     return true;
   }finally{if(writing)voting=false}
 }
@@ -4538,9 +4649,9 @@ function ballotRow(book,i,poll){
 function previewBallot(books){
   const previous=chapterPoll?.round||null;
   if(books.length<2){
-    ballotModal('Votación del capítulo','<p>Varek necesita al menos dos propuestas fuera de la lista común.</p>');return;
+    ballotModal('Votación del capítulo','<p>Coteaz necesita al menos dos propuestas fuera de la lista común.</p>');return;
   }
-  ballotModal('Abrir votación',`<p>Un voto por hermano. Podréis cambiarlo hasta el cierre. Al votar todos, Varek resolverá los empates por sorteo entre los más votados.</p>${previous&&!chapterPoll.cancelled?'<p>La nueva ronda sustituirá la sentencia anterior.</p>':''}
+  ballotModal('Abrir votación',`<p>Un voto por hermano. Podréis cambiarlo hasta el cierre. Al votar todos, Coteaz resolverá los empates por sorteo entre los más votados.</p>${previous&&!chapterPoll.cancelled?'<p>La nueva ronda sustituirá la sentencia anterior.</p>':''}
     ${books.map((b,i)=>ballotRow(b,i)).join('')}
     <div class="lexActions"><button type="button" id="voteBack">Volver</button><button type="button" id="startVote" class="primary">Abrir ronda</button></div>`);
   $('#voteBack').onclick=()=>jointReading();
@@ -4567,11 +4678,11 @@ function drawBallot(){
   const verdict=tied?`¡Empate! Os di una urna y me habéis devuelto una guerra civil. He sorteado las obras empatadas. Leeréis «${winner.title}». La próxima vez someto vuestros marcapáginas a interrogatorio.`:
     winner?`«${winner.title}» gana la votación. Ahora viene la parte que tanto teméis. Leerlo.`:'';
   const listed=winner&&state.books.some(b=>sameVolume(winner,b));
-  ballotModal(winner?'Sentencia de Varek':'Votación del capítulo',`<section id="countVotes">
-    ${winner?`<div class="censure">${$('#portrait').innerHTML}<div><b>${tied?'Empate · Fallo inquisitorial':'Inquisidor Varek Thorne'}</b><p>${esc(verdict)}</p></div></div>`:''}
+  ballotModal(winner?'Sentencia de Coteaz':'Votación del capítulo',`<section id="countVotes">
+    ${winner?testimony('coteaz',esc(verdict),'vote'):''}
     <p role="status">${voted} de ${p.total} votos · ${winner?'Ronda cerrada':p.eligible?p.mine===null?'Elige una lectura':'Puedes cambiar tu voto':'Te incorporaste después de abrir la ronda'}</p>
     ${p.entries.map((b,i)=>ballotRow(b,i,p)).join('')}
-    ${!winner?'<p>La ronda se cierra al votar todos. Varek sorteará cualquier empate.</p>':''}
+    ${!winner?'<p>La ronda se cierra al votar todos. Coteaz sorteará cualquier empate.</p>':''}
     <div class="lexActions">
     ${!winner&&p.admin?`<button type="button" id="endVote">${voted<2?'Anular ronda':'Cerrar y resolver'}</button>`:''}
     ${winner?`<button type="button" id="newVote">Nueva ronda</button>${listed?'<small>Ya está en la lista común</small>':'<button type="button" id="addWinner" class="primary">Añadir a la lista común</button>'}`:''}
@@ -4582,7 +4693,7 @@ function drawBallot(){
   };
   if($('#endVote'))$('#endVote').onclick=()=>{
     const cancel=voted<2;
-    ballotModal(cancel?'Anular ronda':'Cerrar votación',`<p>${cancel?'Se anulará la ronda sin elegir un libro.':'Quedan hermanos sin votar. Varek decidirá con los votos recibidos.'}</p>
+    ballotModal(cancel?'Anular ronda':'Cerrar votación',`<p>${cancel?'Se anulará la ronda sin elegir un libro.':'Quedan hermanos sin votar. Coteaz decidirá con los votos recibidos.'}</p>
       <div class="lexActions"><button type="button" id="keepVote">Volver</button><button type="button" id="resolveVote" class="primary">Confirmar</button></div>`);
     $('#keepVote').onclick=()=>openVote();
     $('#resolveVote').onclick=()=>submitBallot({op:'endBallot',round:p.round,cancel});
@@ -4625,7 +4736,7 @@ function jointReading(index=0,newRound=false){
   const ballotBooks=Array.from({length:Math.min(3,ranked.length)},(_,i)=>ranked[(ranked.indexOf(pick)+i)%ranked.length].book);
   if(newRound)return previewBallot(ballotBooks);
   modal('Lectura conjunta',`<section class="council" data-index="${index}">
-    <div class="censure">${$('#portrait').innerHTML}<div><b>Inquisidor Varek Thorne</b><p>${esc(verdict.line)}</p></div></div>
+    ${testimony('vail',esc(verdict.line),'joint')}
     <details><summary>${esc(verdict.label)}</summary>
     <p>Participan ${profiles.length} de ${members.length}. Para cada pareja se cuentan dos veces los gustos comunes y se dividen por el total de gustos de ambos. La afinidad es la media de esas coincidencias.</p>
     ${members.map(m=>`<p><b>${esc(m.name)}${m.own?' · Tú':''}</b> · ${esc(m.excluded?'Fuera del juicio':m.tags.join(', ')||'Sin datos')}${m.tags.length&&!m.chosen?' (por lecturas comunes)':''}</p>`).join('')}</details>
@@ -4886,7 +4997,7 @@ function requestContribution(b){
   if(order||!identity||folios.concat(communityBooks).some(f=>sameVolume(f,b)))return;
   setTimeout(()=>{
     if(dialog.open||$('#warning').textContent)return;
-    modal('El juicio del archivista',`<div class="hearing">${$('#portrait').innerHTML}<div><small>INQUISIDOR VAREK</small>
+    modal('El juicio del archivista',`<div class="hearing">${likeness('eisenhorn')}<div><small>CUSTODIO DEL CODEX</small><h3>Gregor Eisenhorn</h3>
       <p>¿Acaparando conocimiento, hermano? «${esc(b.title)}» ya está a salvo en tu biblioteca privada. ¿Permitirás que otros consulten una ficha?</p>
       <p>Solo se publicará si revisas y confirmas la ficha.</p></div></div>
       <div class="bottom"><button type="button" data-action="close">Mantener privado</button>
@@ -5286,6 +5397,7 @@ function mission(open){
   $('#records').hidden=!open;
   $('#logTab').setAttribute('aria-pressed',String(open));
   if(open){
+    $('#ravenReport').innerHTML=testimony('ravenor','El cronómetro solo cuenta el tiempo en activo. Al terminar, indica en qué página te has detenido. De las proyecciones me encargo yo.','log');
     drawRecords();
     if(!questioned&&!dialog.open&&!ticking()){
       let seen=false;
@@ -6074,7 +6186,7 @@ function selectPersonal(){
 
 
 const dialog=$('#folio');
-dialog.addEventListener('click',answerVarek);
+dialog.addEventListener('click',answerTribunal);
 function modal(title,body,ok,submit){
   dialog.innerHTML=`<form><div class="top"><h2 id="heading">${esc(title)}</h2>${button('close','close','Cerrar')}</div>
     ${body}${ok?`<div class="bottom"><button type="button" data-action="close">Cancelar</button><button type="submit" class="primary">${ok}</button></div>`:''}</form>`;
@@ -6345,7 +6457,7 @@ const guide=[
   'codex [texto]        Consulta obras y colecciones.',
   'registros            Abre los registros de misión.',
   'tecnología           Comparece por tecnología prohibida.',
-  'juicio               Solicita audiencia con el Inquisidor.',
+  'juicio               Solicita audiencia con Greyfax.',
   'portadas             Busca portadas para la lista actual.',
   'hereje               Activa la alarma visual.',
   'ayuda                Muestra estas órdenes.',
@@ -6766,8 +6878,8 @@ function hearing(days,tech=false){
   const absence=tech?'Un cogitador ha calculado tus horas de lectura. ¿Quién te autorizó a usar tecnología prohibida sin la bendición del Omnissiah?':days?`Han pasado <strong>${days} días</strong> desde tu última visita. Ni una firma en el registro.`:
     'Has solicitado audiencia por voluntad propia. Eso ya resulta sospechoso.';
   modal('Sospecha de herejía',`<div class="hearing">
-    ${$('#portrait').innerHTML}
-    <div><small>ORDO HERETICUS</small><h3>Inquisidor Varek Thorne</h3>
+    ${likeness(tech?'ravenor':'greyfax')}
+    <div><small>${tech?'REGISTROS DE MISIÓN':'ORDO HERETICUS'}</small><h3>${tech?'Gideon Ravenor':'Katarinya Greyfax'}</h3>
     <p>${absence} ${tech?'Responde': '¿Qué tienes que decir en tu defensa'}${name}${tech?'.':'?'}</p></div>
     </div>
     <div id="defense">

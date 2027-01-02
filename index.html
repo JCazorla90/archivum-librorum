@@ -868,6 +868,27 @@ dialog .chooseCover{margin-bottom:12px}
 #cropTools select,#resetCrop{padding:5px;font-size:15px}
 #tribunal:not([hidden]){display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 #tribunal button,#acts button,#directory button,#league button,#goWorld{border:1px solid var(--gold);min-height:44px;padding:8px 12px;white-space:normal;overflow-wrap:anywhere}
+#jointReading{color:var(--red);font-weight:bold}
+.council{overflow-wrap:anywhere}
+.council details{border-block:1px solid var(--line);margin:8px 0}
+.council summary,.jointPick h3{font:600 18px var(--display);color:var(--red)}
+.council summary{padding:10px 0;cursor:pointer}
+.council p,.tasteHelp{margin:8px 0;font-size:18px;line-height:1.28}
+.council button,.tasteGrid label,#inferTastes,#resetTastes{border:1px solid var(--gold);padding:8px;min-height:44px;white-space:normal}
+.jointPick{display:grid;grid-template-columns:88px minmax(0,1fr);gap:14px;align-items:center;margin-top:12px}
+.jointPick h3{margin:5px 0;font-size:21px}
+.jointPick small,#tasteInfo{font:13px/1.5 var(--mono);color:var(--green)}
+.jointPick .lexArt{padding:0;border:none}
+.council .matches{padding:8px;background:var(--wash);border-left:3px double var(--gold);font-size:17px}
+.council .lexActions{margin:12px 0 0}
+.tasteGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));gap:5px}
+.tasteGrid label{cursor:pointer;display:flex;align-items:center;gap:6px;line-height:1.1;font-size:16px}
+.tasteGrid label:has(:checked){color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
+.tasteGrid label:has(:disabled){opacity:.6;cursor:default}
+.tasteGrid input{flex:none}
+.abstain{display:block;margin:10px 0;font-size:17px}
+#tasteInfo{margin:8px 0}
+#tasteInfo+.lexActions{margin:8px 0}
 #accuse,#summons{color:var(--red)}
 #directory{display:grid;gap:8px}
 #standings li,#league li{border-bottom:1px solid var(--line);padding:10px 0;overflow-wrap:anywhere}
@@ -1107,7 +1128,7 @@ body.browsing #rooms a:not(:hover){color:var(--ink);text-decoration:none}
   <button id="sync" data-action="sync">Sincronizando…</button>
 </div>
 <div id="pact" hidden></div>
-<div id="tribunal" hidden><button id="ranking">Clasificación</button><button id="accuse">Denunciar por herejía</button><button id="summons" hidden>Defenderme</button></div>
+<div id="tribunal" hidden><button id="jointReading">Lectura conjunta</button><button id="ranking">Clasificación</button><button id="accuse">Denunciar por herejía</button><button id="summons" hidden>Defenderme</button></div>
 <details id="acts" hidden>
   <summary>Actas de herejía</summary>
   <div class="dockets"></div>
@@ -4277,6 +4298,180 @@ function chooseReadings(pool,profile){
   }
   return choices;
 }
+// El consejo usa solo gustos confirmados y el progreso que ya ve la cofradía.
+const councilTags=['Fantasía','Grimdark','Ciencia ficción','Terror','Misterio','Clásicos','Manga','Cómic','Warhammer','Zombis','Vampiros','Humor','Intriga política','Viajes espaciales','Distopías','Crimen','Magia','Supervivencia'];
+function cleanTastes(list){
+  // false indica exclusión explícita. Una lista vacía usa el progreso común.
+  if(list===false)return false;
+  return Array.isArray(list)?[...new Set(list.filter(tag=>councilTags.includes(tag)))].slice(0,5):[];
+}
+const councilThemes=new Map([
+  ['canon','Clásicos'],['formato:Manga','Manga'],['formato:Cómic','Cómic'],
+  ['el Imperio y sus enemigos','Warhammer'],['muertos vivientes','Zombis'],['vampiros','Vampiros'],
+  ['humor irreverente','Humor'],['intrigas de poder','Intriga política'],['aventuras espaciales','Viajes espaciales'],
+  ['distopías y poder','Distopías'],['crimen y obsesión','Crimen'],['escuelas y sistemas de magia','Magia'],
+  ['supervivencia tras el colapso','Supervivencia']
+]);
+function bookTastes(b){
+  const tags=new Set();
+  for(const {id} of tasteSignals(b)){
+    const tag=councilThemes.get(id)||id;
+    if(councilTags.includes(tag))tags.add(tag);
+  }
+  if(/^Cómic · (The Walking Dead|Los Caminantes|Zombi|Clásicos)/.test(b.series))tags.delete('Fantasía');
+  if(b.series.startsWith('Warhammer'))tags.add('Warhammer');
+  return [...tags];
+}
+function inferTastes(readings){
+  const scores=new Map();
+  for(const [b,rating] of readings){
+    for(const tag of bookTastes(b)){
+      scores.set(tag,(scores.get(tag)||0)+[1,-4,-2,1,3,5][rating]);
+    }
+  }
+  return [...scores].filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([tag])=>tag);
+}
+function suggestTastes(){
+  let books=state.books;
+  try{
+    const library=privateRoom&&JSON.parse(localStorage.getItem('archivum.v1'));
+    if(valid(library))books=books.concat(library.books);
+  }catch{}
+  const readings=new Map();
+  for(const b of books){
+    if(b.status!=='leido')continue;
+    const match=folios.find(f=>sameVolume(f,b));
+    if(match&&(!readings.has(match)||b.rating))readings.set(match,b.rating);
+  }
+  return inferTastes(readings);
+}
+function editTastes(){
+  const previous=cleanTastes(state.tastes),mine=previous||[];
+  modal('Mis gustos',`<p>Elige hasta cinco para <strong>${esc(guildName)}</strong>. Los demás hermanos verán tu selección cuando la guardes.</p>
+    <div class="tasteGrid">${councilTags.map(tag=>`<label><input type="checkbox" value="${esc(tag)}" ${mine.includes(tag)?'checked':''}> ${esc(tag)}</label>`).join('')}</div>
+    <label class="abstain"><input type="checkbox" id="abstain" ${previous===false?'checked':''}> Excluirme del juicio y retirar mis gustos</label>
+    <p id="tasteInfo" role="status"></p>
+    <div class="lexActions"><button type="button" id="inferTastes">Sugerir según mis lecturas</button>
+    <button type="button" id="resetTastes">Quitar selección</button></div>
+    <p class="tasteHelp">Las sugerencias se calculan aquí con tus lecturas y notas disponibles en este dispositivo. Sin selección, Varek se guía por los títulos que terminas en la lista común.</p>`,
+    'Guardar en la cofradía',()=>{
+      const next=abstain.checked?false:checks.filter(c=>c.checked).map(c=>c.value);
+      if(!same(next,previous)){
+        const pending=state.tastesPending;
+        state.tastes=next;state.tastesPending=true;
+        if(!save()){
+          state.tastes=previous;state.tastesPending=pending;
+          $('#tasteInfo').textContent=$('#warning').textContent;return false;
+        }
+      }
+      jointReading();
+      return false;
+    });
+  const checks=[...dialog.querySelectorAll('.tasteGrid input')];
+  const abstain=$('#abstain');
+  abstain.onchange=()=>mark(checks.filter(c=>c.checked).map(c=>c.value));
+  function mark(tags,message=''){
+    $('#inferTastes').disabled=$('#resetTastes').disabled=abstain.checked;
+    const selected=new Set(tags);
+    for(const c of checks){
+      c.checked=selected.has(c.value);
+      c.disabled=abstain.checked||selected.size>=5&&!c.checked;
+    }
+    $('#tasteInfo').textContent=abstain.checked?'Tu progreso seguirá visible, pero no influirá en las propuestas.':message||selected.size+' de 5 seleccionados';
+  }
+  for(const c of checks)c.onchange=()=>mark(checks.filter(c=>c.checked).map(c=>c.value));
+  mark(mine);
+  $('#inferTastes').onclick=()=>{
+    const suggested=suggestTastes();
+    if(suggested.length)mark(suggested,'Propuesta local · Revísala antes de guardar.');
+    else $('#tasteInfo').textContent='Faltan lecturas reconocidas. Elige tus gustos a mano.';
+  };
+  $('#resetTastes').onclick=()=>mark([],'Al guardar, se retirará tu selección y se usará la lista común.');
+}
+function councilMembers(){
+  const shared=codexBooks.filter(b=>b.position&&b.inPlan);
+  return brethren().sort((a,b)=>a.seat.localeCompare(b.seat)).map(m=>{
+    const own=m.seat===mySeat;
+    const chosen=cleanTastes(own?state.tastes:m.tastes);
+    if(chosen===false)return {name:m.name,own,tags:[],excluded:true};
+    const finished=new Set((own?state.books:m.progress||[]).filter(b=>b.status==='leido').map(b=>b.id));
+    const tags=chosen.length?chosen:inferTastes(shared.filter(b=>finished.has(b.inPlan.id)).map(b=>[b,0]));
+    return {name:m.name,own,tags,chosen:!!chosen.length};
+  });
+}
+function jointVerdict(profiles,index=0){
+  if(profiles.length<2)return {label:'Afinidad por determinar',line:profiles.length?
+    'Solo tengo un testimonio. ¿Los demás habéis hecho voto de silencio o de no leer?':
+    'Ni una pista sobre vuestros gustos. Hasta los herejes dejan huellas. Elegid «Mis gustos» y volveré a interrogaros.'};
+  let sum=0,pairs=0,worst=Infinity,duo;
+  for(let i=0;i<profiles.length;i++)for(const b of profiles.slice(i+1)){
+    const a=profiles[i],common=a.tags.filter(t=>b.tags.includes(t));
+    const ratio=2*common.length/(a.tags.length+b.tags.length);
+    sum+=ratio;pairs++;
+    if(ratio<worst){worst=ratio;duo={a,b,common}}
+  }
+  const {a,b,common}=duo;
+  const x=a.tags.find(t=>!b.tags.includes(t))||a.tags[0],y=b.tags.find(t=>!a.tags.includes(t))||b.tags[0];
+  const line=worst===1?`${a.name} y ${b.name}, idénticos gustos. Uno de vosotros es un clon. Ambos vais a declarar.`:
+    !common.length?`${a.name} pide «${x}» y ${b.name} exige «${y}». He visto más acuerdo entre un inquisidor y un demonio. Ni una preferencia en común entre vosotros dos.`:
+    `${a.name} y ${b.name}, os une «${common[0]}». Me aferraré a ese milagro antes de que empecéis otra guerra civil.`;
+  const sentences=[line];
+  if(!common.length){
+    sentences.push(`${a.name}, guarda «${x}». ${b.name}, suelta «${y}». El servocráneo os ha encontrado un punto en común. Ambos sabéis leer. Presuntamente.`,
+      `He encerrado «${x}» y «${y}» en el mismo estante. El bibliotecario solicita un exorcismo. Gracias, ${a.name} y ${b.name}.`);
+  }else if(worst===1){
+    sentences.push('He confiscado una de vuestras listas para ahorrar pergamino. A ver quién nota la diferencia.');
+  }else{
+    sentences.push(`Declaro «${common[0]}» territorio neutral. El primero que lo convierta en una discusión sobre el orden de lectura copiará el índice a mano.`);
+  }
+  return {label:'Afinidad del capítulo · '+Math.round(100*sum/pairs)+' %',line:sentences[index%sentences.length]};
+}
+function refreshCouncil(){
+  const panel=dialog.querySelector('.council');
+  if(!dialog.open||!panel)return;
+  const expanded=panel.querySelector('details').open,scroll=dialog.scrollTop;
+  const focus=document.activeElement.id;
+  jointReading(Number(panel.dataset.index));
+  dialog.querySelector('.council details').open=expanded;
+  if(focus)document.getElementById(focus)?.focus({preventScroll:true});
+  dialog.scrollTop=scroll;
+}
+function jointReading(index=0){
+  prepareIndex();
+  const members=councilMembers(),profiles=members.filter(m=>m.tags.length);
+  const verdict=jointVerdict(profiles,index);
+  const pool=codexBooks.filter(b=>b.position&&!b.inPlan);
+  const day=Math.floor(Date.now()/86400000);
+  const ranked=chooseReadings(pool,new Map()).map(({book},i)=>{
+    const tags=bookTastes(book);
+    const hits=profiles.map(m=>({name:m.name,match:m.tags.filter(t=>tags.includes(t))})).filter(m=>m.match.length);
+    // Primero, cuántos hermanos encuentran algo suyo. Después, coincidencias adicionales.
+    const extra=hits.reduce((n,h)=>n+Math.min(3,h.match.length),0);
+    return {book,hits,extra,tie:((i+1)*7919+day*101)%104729};
+  }).sort((a,b)=>b.hits.length-a.hits.length||b.extra-a.extra||a.tie-b.tie);
+  const choices=ranked.some(x=>x.hits.length)?ranked.filter(x=>x.hits.length):ranked;
+  const pick=choices.length?choices[index%choices.length]:null,book=pick?.book;
+  modal('Lectura conjunta',`<section class="council" data-index="${index}">
+    <div class="censure">${$('#portrait').innerHTML}<div><b>Inquisidor Varek Thorne</b><p>${esc(verdict.line)}</p></div></div>
+    <details><summary>${esc(verdict.label)}</summary>
+    <p>Participan ${profiles.length} de ${members.length}. Para cada pareja se cuentan dos veces los gustos comunes y se dividen por el total de gustos de ambos. La afinidad es la media de esas coincidencias.</p>
+    ${members.map(m=>`<p><b>${esc(m.name)}${m.own?' · Tú':''}</b> · ${esc(m.excluded?'Fuera del juicio':m.tags.join(', ')||'Sin datos')}${m.tags.length&&!m.chosen?' (por lecturas comunes)':''}</p>`).join('')}</details>
+    <button type="button" id="myTastes">Mis gustos</button>
+    ${book?`<div class="jointPick">${codexArt(book)}<div>
+      <small>${pick.hits.length?'Coincide con '+pick.hits.length+' de '+profiles.length+' perfiles':'Exploración del Codex'}</small>
+      <h3>${esc(book.title)}</h3><em>${esc(book.author)}</em></div></div>
+      <p>${esc(book.blurb)}</p>
+      ${pick.hits.length?`<div class="matches">${pick.hits.map(h=>`<div><b>${esc(h.name)}</b> · ${esc(h.match.join(', '))}</div>`).join('')}</div>`:''}
+      <div class="lexActions">${choices.length>1?'<button type="button" id="anotherJoint">Otra propuesta</button>':''}
+      <button type="button" class="primary" id="jointPlan">Proponer a la cofradía</button></div>`:
+    '<p>No quedan propuestas fuera de la lista común.</p>'}
+    </section>`);
+  $('#myTastes').onclick=editTastes;
+  if($('#anotherJoint'))$('#anotherJoint').onclick=()=>jointReading(index+1);
+  if(book)$('#jointPlan').onclick=()=>editBook(null,null,{title:book.title,author:book.author,coverUrl:book.coverUrl,realCover:!!book.coverUrl});
+  hydrateImages();
+  dialog.scrollTop=0;
+}
 function recommendBook(automatic=false,another=false){
   if(!automatic&&!another)recentPicks=[];
   if(!automatic)nextTemptation=Math.max(nextTemptation,Date.now()+300000);
@@ -5240,7 +5435,7 @@ async function readOrder(remote,secret){
     if(seat===slot)continue;
     const m=blob?await cipher(secret,seat,blob,true):{};
     const progress=Array.isArray(m.progress)?m.progress:[];
-    roster.push({seat,name:memberName(seat,m.alias),progress,stats:m.stats||bookStats(progress),sentences:mergeSentences(m.sentences),court:mergeCourt(m.court)});
+    roster.push({seat,name:memberName(seat,m.alias),tastes:cleanTastes(m.tastes),progress,stats:m.stats||bookStats(progress),sentences:mergeSentences(m.sentences),court:mergeCourt(m.court)});
   }
   const companion=roster[0];
   const peer=companion?.progress||[];
@@ -5248,18 +5443,20 @@ async function readOrder(remote,secret){
     const p=mine.find(x=>x.id===b.id)||emptyProgress;
     return {...b,...Object.fromEntries(personalFields.filter(f=>p[f]!==undefined).map(f=>[f,p[f]]))};
   });
-  return {...cloud,roster,court:mergeCourt(personal?.court),sentences:mergeSentences(personal?.sentences),peerSentences:mergeSentences(companion?.sentences),peer,battleName:personal?.alias||'',peerName:companion?.name||''};
+  return {...cloud,roster,tastes:cleanTastes(personal?.tastes),court:mergeCourt(personal?.court),sentences:mergeSentences(personal?.sentences),peerSentences:mergeSentences(companion?.sentences),peer,battleName:personal?.alias||'',peerName:companion?.name||''};
 }
+// El consejo es de solo lectura y puede actualizarse sin interrumpir formularios.
+function syncBlocked(){return dialog.open&&!dialog.querySelector('.council')}
 async function sync(choice){
   if(!identity)return;
   if(running){queued=true;return}
-  if(dialog.open||document.hidden&&!choice){queued=true;return}
+  if(syncBlocked()||document.hidden&&!choice){queued=true;return}
   running=true;queued=false;
   try{
     if(localStorage.getItem(identityKey)!==identity||lastSaved!==localStorage.getItem(key))throw Error('stale');
     const before=lastSaved,local=shelfOf(state);
     const base=state.base||shelfOf(fresh());
-    const changed=state.namePending||!same(local,base);
+    const changed=state.namePending||state.tastesPending||!same(local,base);
     const remote=await request(identity,roomName,choice?null:state.rev);
     let version=remote.rev;
     if(!('shelf' in remote)&&!changed&&(!order||state.statsSent)){signal('Sincronizado');return}
@@ -5267,6 +5464,7 @@ async function sync(choice){
     const slot=mySeat;
     let roster=state.roster||[];
     let cloud=base,peer=state.peer||[],peerSentences=state.peerSentences||[];
+    let tastes=cleanTastes(state.tastes);
     let alias=state.battleName||'',peerName=state.peerName||'';
     if(remote.shelf){
       if(order){
@@ -5275,11 +5473,12 @@ async function sync(choice){
         peerSentences=result.peerSentences;
         peerName=result.peerName;
         if(!state.namePending)alias=result.battleName;
+        if(!state.tastesPending)tastes=result.tastes;
         cloud=shelfOf(result);
       }else cloud=await cipher(secret,roomName,remote.shelf,true);
       if(!valid(cloud))throw Error('invalid');
     }else if(version===0)cloud=shelfOf(fresh());
-    if(lastSaved!==before||dialog.open){queued=true;return}
+    if(lastSaved!==before||syncBlocked()){queued=true;return}
     const combined=combine(base,local,cloud,choice&&conflict===version?choice:null);
     const merged=combined&&advanceCourt(withSentences(combined,local.sentences,cloud.sentences),local.court,cloud.court);
     if(!merged){
@@ -5289,26 +5488,26 @@ async function sync(choice){
       return;
     }
     conflict=null;
-    if(state.namePending||!same(merged,cloud)||(!version&&!order)||(order&&!state.statsSent)){
+    if(state.namePending||state.tastesPending||!same(merged,cloud)||(!version&&!order)||(order&&!state.statsSent)){
       await uploadArt(merged,cloud);
       const parts=order?splitOrder(merged):{shelf:merged};
       const payload={rev:version,shelf:await cipher(secret,order?'order':'private',parts.shelf)};
       if(order)payload.stats=bookStats(merged.books);
       if(order)payload.mine=await cipher(secret,slot,{
-        alias,stats:payload.stats,court:merged.court||[],sentences:merged.sentences||[],progress:parts.mine.map(({id,status})=>({id,status})),
+        alias,tastes,stats:payload.stats,court:merged.court||[],sentences:merged.sentences||[],progress:parts.mine.map(({id,status})=>({id,status})),
         details:await cipher(identity,'details',parts.mine)
       });
       if(localStorage.getItem(key)!==before||localStorage.getItem(identityKey)!==identity)throw Error('stale');
-      if(before!==lastSaved||dialog.open){queued=true;return}
+      if(before!==lastSaved||syncBlocked()){queued=true;return}
       version=(await request(identity,roomName,null,payload)).rev;
     }
-    if(before!==lastSaved||dialog.open){queued=true;return}
+    if(before!==lastSaved||syncBlocked()){queued=true;return}
     if(localStorage.getItem(key)!==before||localStorage.getItem(identityKey)!==identity)throw Error('stale');
-    const update=!same(roster,state.roster||[])||!same(peerSentences,state.peerSentences||[])||!same(local,merged)||!same(peer,state.peer||[])||alias!==state.battleName||peerName!==state.peerName;
-    const next={...state,...merged,base:structuredClone(merged),rev:version,statsSent:order,roster,peer,peerSentences,battleName:alias,peerName,namePending:false};
+    const update=!same(tastes,cleanTastes(state.tastes))||!same(roster,state.roster||[])||!same(peerSentences,state.peerSentences||[])||!same(local,merged)||!same(peer,state.peer||[])||alias!==state.battleName||peerName!==state.peerName;
+    const next={...state,...merged,base:structuredClone(merged),rev:version,statsSent:order,roster,peer,peerSentences,battleName:alias,peerName,namePending:false,tastes,tastesPending:false};
     const raw=JSON.stringify(next);
     localStorage.setItem(key,raw);lastSaved=raw;state=next;
-    if(update)render();
+    if(update){render();refreshCouncil()}
     signal('Sincronizado');
   }catch(e){
     if(e.message==='409')queued=true;
@@ -5316,7 +5515,7 @@ async function sync(choice){
   }finally{
     running=false;
     if(order&&!queued&&$('#sync').textContent==='Sincronizado')setTimeout(()=>summon(),100);
-    if(queued&&!dialog.open&&!document.hidden)schedule(500);
+    if(queued&&!syncBlocked()&&!document.hidden)schedule(500);
   }
 }
 function showConflict(){
@@ -5527,7 +5726,7 @@ function signOut(){
         }
         const cached=JSON.parse(localStorage.getItem(k)||'null');
         if(!cached)continue;
-        if(cached.namePending||!valid(cached)||!same(shelfOf(cached),cached.base||(k==='archivum.v1'?{books:DEFAULT_BOOKS,categories:DEFAULT_CATEGORIES}:blankOrder())))throw Error();
+        if(cached.namePending||cached.tastesPending||!valid(cached)||!same(shelfOf(cached),cached.base||(k==='archivum.v1'?{books:DEFAULT_BOOKS,categories:DEFAULT_CATEGORIES}:blankOrder())))throw Error();
       }
       clearTimeout(timeout);
       localStorage.removeItem(identityKey);localStorage.removeItem('archivum.guilds');
@@ -5571,7 +5770,7 @@ function confirmLink(candidate,register){
           button.disabled=true;button.textContent='Comprobando…';
           request(candidate,second?'order':'private',null).then(()=>{
             if(!dialog.open||!button.isConnected||identity!==localStorage.getItem(identityKey))return;
-            if(recover&&(running||$('#warning').textContent||identity!==localStorage.getItem(identityKey)||lastSaved!==localStorage.getItem(key)||state.namePending||!same(shelfOf(state),state.base||blankOrder()))){
+            if(recover&&(running||$('#warning').textContent||identity!==localStorage.getItem(identityKey)||lastSaved!==localStorage.getItem(key)||state.namePending||state.tastesPending||!same(shelfOf(state),state.base||blankOrder()))){
               button.disabled=false;button.textContent='Sincroniza primero el Hermano II';return;
             }
             localStorage.removeItem('archivum.guilds');localStorage.setItem(identityKey,candidate);
@@ -5620,6 +5819,7 @@ function initSync(){
     $('#tribunal').hidden=false;
     $('#accuse').onclick=denounce;$('#summons').onclick=()=>summon(casesFor().find(c=>c.target.seat===mySeat&&!c.reply)?.charge.id);
     $('#ranking').onclick=standings;
+    $('#jointReading').onclick=()=>{jointReading();schedule(0)};
     $('h1').textContent=guildName;
     $('.sub').textContent='Una hermandad · Un códice';
     document.title=guildName;
@@ -5644,7 +5844,7 @@ function initSync(){
     if(!running)await sync();
     while(running)await new Promise(r=>setTimeout(r,80));
     if(conflict!=null||dialog.open)return;
-    if(state.namePending||!same(shelfOf(state),state.base||shelfOf(fresh()))){
+    if(state.namePending||state.tastesPending||!same(shelfOf(state),state.base||shelfOf(fresh()))){
       modal('Cambios locales','<p>Hay cambios pendientes de sincronización. Vuelve a esta lista con conexión para enviarlos.</p>','Continuar',()=>{location.href=link.href;return false});
     }else location.href=link.href;
   });

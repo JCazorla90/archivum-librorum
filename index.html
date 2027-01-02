@@ -1003,7 +1003,7 @@ body.browsing #rooms a:not(:hover){color:var(--ink);text-decoration:none}
 .trail b{position:relative;text-align:center}
 .trail .lexArt :is(.jacket,img,svg){max-width:106px;max-height:157px}
 .synopsis .edict{width:100%;padding:10px;font:600 16px var(--display);margin-bottom:10px}
-.synopsis .edict small{color:#ffddbb;padding:7px 0}
+.synopsis .edict small{color:#ffddbb;padding:7px 0;font:18px/1.25 'EB Garamond',Georgia,serif}
 .synopsis .edict:before{margin-bottom:8px}
 .synopsis .edict:after{margin-top:5px}
 @media(prefers-reduced-motion:no-preference){.synopsis .edict{animation:verdict .36s ease-out}}
@@ -1124,7 +1124,7 @@ body.browsing #rooms a:not(:hover){color:var(--ink);text-decoration:none}
 <section id="codex" hidden aria-labelledby="codexName">
   <div class="dispatch">
     <div><small>BIBLIOTHECA MECHANICUS</small><h2 id="codexName" tabindex="-1">Codex Omnissiah</h2></div>
-    <button id="bestRated" aria-pressed="false">★ Mejor valorados</button><button id="guideMode" aria-pressed="false">Guías de lectura</button><button id="contribute">Aportar al Codex</button><button id="recommend">Recomendaciones</button><button id="exitCodex">Volver a la lista</button>
+    <button id="bestRated" aria-pressed="false">★ Mejor valorados</button><button id="guideMode" aria-pressed="false">Guías de lectura</button><button id="contribute">Aportar al Codex</button><button id="recommend" title="Sugerencias de Varek según tus lecturas y notas">Recomendaciones para ti</button><button id="exitCodex">Volver a la lista</button>
   </div>
   <select id="routeName" aria-label="Guía de lectura" hidden></select>
   <div id="lexTools">
@@ -3924,7 +3924,7 @@ function inSelection(b){
     default:return true;
   }
 }
-let lexMatches=[],lastPick=null;
+let lexMatches=[],recentPicks=[];
 // El veredicto es local a la lista. Solo las sesiones guardadas cuentan páginas.
 const pleas=[
   ['Estaba de oferta.',10,'Te han rebajado el precio. Yo te rebajo la condena de veinte páginas a diez.'],
@@ -4172,7 +4172,8 @@ function answerVarek(event){
     verdict.focus();
   }else accept();
 }
-function censure(){
+function censure(judgment=''){
+  if(judgment)return `<div class="censure">${$('#portrait').innerHTML}<div><b>Inquisidor Varek Thorne</b><p>${esc(judgment)}</p></div></div>${pleaChoices()}`;
   const pending=state.books.filter(b=>b.status==='pendiente');
   if(!pending.length)return '';
   const count=pending.length,owned=pending.filter(b=>b.owned).length;
@@ -4190,24 +4191,135 @@ function censure(){
   if(order)lines.push('Hermano, tienes '+backlog+'. Deja de llamar «misión conjunta» a tus compras.');
   return `<div class="censure">${$('#portrait').innerHTML}<div><b>Inquisidor Varek Thorne</b><p>${lines[Math.floor(Math.random()*lines.length)]}</p></div></div>${pleaChoices()}`;
 }
-function recommendBook(automatic=false){
+// Señales locales. Nunca usamos el texto de las reseñas ni las notas de otros lectores.
+const affinities=[
+  [/Los Caminantes|The Walking Dead|Zombi|Apocalipsis Z|Guerra mundial Z/i,'muertos vivientes','¿Otra vez los muertos vivientes? El día que resucite el Emperador, tú pedirás una secuela.'],
+  [/Metro ·|La carretera|El pasaje|Apocalipsis Z|Los Caminantes|The Walking Dead|Guerra mundial Z|La Tierra Fragmentada|Ataque a los titanes/,'supervivencia tras el colapso','¿Te queda algún mundo en pie en esa estantería?'],
+  [/La Primera Ley|La Compañía Negra|Malaz|Fantasmas de Gaunt|Hermanos de sangre|Berserk|El Imperio Roto|La guerra de la amapola|La mejor venganza/,'mercenarios y guerras sin héroes','Veo que para ti un final feliz es que sobreviva el médico de campaña.'],
+  [/Drácula|Carmilla|True Blood|Rojo · Carlos|Crepúsculo|imperio del vampiro|Trilogía de la oscuridad/,'vampiros','A estos ritmos voy a tener que pedirte que entres en la capilla a plena luz del día.'],
+  [/Warhammer 40|Warhammer ·|Eisenhorn|Ravenor|La Fundación \(Ómnibus|Amos de la Noche/,'el Imperio y sus enemigos','Tu devoción al Imperio sería ejemplar si no supieras tanto de las legiones traidoras.'],
+  [/Warhammer Fantasy|Warhammer Age|Gotrek|The Witcher|El elfo oscuro|Berserk|Fafhrd|Lankhmar/,'espadas y monstruos','Tu solución a todo dilema moral parece ser una segunda espada.'],
+  [/Amanecer Rojo|The Expanse|Dune|^Fundación |Trilogía Fundación|Hyperion|Warhammer 40|Odisea en el espacio|Herederos del tiempo|Proyecto Hail Mary|El marciano|Artemisa/,'aventuras espaciales','¿Has agotado ya las herejías de este planeta y necesitas otro sistema solar?'],
+  [/1984|La naranja mecánica|Fahrenheit 451|Un mundo feliz|Rebelión en la granja|Amanecer Rojo|El proceso|La larga marcha/,'distopías y poder','¿Subrayas estos libros por miedo al régimen o para tomar ideas?'],
+  [/Cosmere|La rueda del tiempo|La Jerarquía|El ciclo de los demonios|El Ángel de la Noche|La Tierra Fragmentada|Harry Potter|Los magos/,'escuelas y sistemas de magia','Llevas demasiadas páginas estudiando hechicería para seguir llamándolo investigación.'],
+  [/Canción de hielo|Dune|El Vatídico|La Primera Ley|La Jerarquía|Amanecer Rojo|El Profeta Blanco|Las leyes del mar/,'intrigas de poder','Disfrutas tanto de las traiciones que he cambiado las cerraduras del archivo.'],
+  [/Mundodisco|Carl el Mazmorrero|Los diablos|Masacre|Caballeros Bastardos|El planeta de los zombis/,'humor irreverente','La última vez que te oí reír así tuve que requisar tres pergaminos.'],
+  [/El club Dumas|El nombre de la rosa|Libros Olvidados|La sombra del viento/,'misterios entre libros','Buscas libros sobre gente que busca libros. Ni el servocráneo sabe cómo sacarte de ahí.'],
+  [/El poder del perro|Dexter|Monster|Death Note|El túnel|Crimen y castigo|El cartero siempre|Batman|Daredevil|Y no quedó ninguno/,'crimen y obsesión','Conoces demasiadas coartadas para alguien que solo venía a leer.'],
+  [/Frankenstein|Moreau|Jekyll|Jurassic Park|Yo, robot|Herederos del tiempo|Pluto|Akira|El pasaje/,'experimentos fuera de control','¿Otra creación que se rebela contra su creador? Mi servocráneo tiene prohibido leer contigo.'],
+  [/Drácula|Cumbres borrascosas|Otra vuelta de tuerca|Carmilla|Frankenstein|Dorian Gray|Jekyll/,'terror y secretos góticos','Te ofrecen una mansión con ruidos en el ático y preguntas si tiene biblioteca.']
+];
+const looseCollections=/^(Clásicos|Lecturas independientes|Ensayo|Otros libros|Archivo de la comunidad|Ómnibus|Videojuegos|Recomendaciones|Novela gráfica|Cómic · (Clásicos|Fantasía)|Warhammer (40.000 · Mundos|Fantasy · Crónicas|Age of Sigmar · Reinos|Horror))/;
+function tasteSignals(b){
+  const flags=[];
+  const add=(id,weight,why,joke)=>flags.push({id,weight,why,joke});
+  const shelf=codexShelf(b);
+  if(!looseCollections.test(b.series)||b.base===4){
+    const saga=b.base===4?'Warhammer 40.000 · Gaunt · Ómnibus':b.series;
+    add('serie:'+saga,12,'la misma saga','Voy a pedir que encuadernen los próximos tomos juntos. A ver si así admites que esto es una obsesión.');
+  }
+  if(b.author&&!/^(Varios|Anónimo)/i.test(b.author))add('autor:'+terms(b.author),6,'otra obra de '+b.author,'¿Otra vez el mismo autor? A este paso le vas a fundar una cofradía.');
+  const subject=b.series+' '+b.title;
+  for(const [pattern,label,joke] of affinities)if(pattern.test(subject))add(label,5,label,joke);
+  for(const genre of genresOf(b))add(genre,genre==='Grimdark'?4:2.5,genre.toLowerCase());
+  if(shelf!=='Narrativa'&&shelf!=='Otros de mi lista'&&shelf!=='Comunidad')add('formato:'+shelf,1.5,shelf.toLowerCase());
+  if(b.series==='Clásicos')add('canon',2,'clásicos literarios','¿Tantos clásicos y todavía no has leído el reglamento de la Inquisición?');
+  return flags;
+}
+function readerProfile(){
+  const profile=new Map(),seen=new Set();
+  let harsh=null;
+  for(const b of codexBooks){
+    const read=b.inPlan;
+    if(read?.status!=='leido'||seen.has(read.id))continue;
+    seen.add(read.id);
+    // Sin nota es una señal débil. Una o dos estrellas restan afinidad.
+    const influence=[0.35,-1.4,-0.75,0.55,1,1.6][read.rating];
+    if(influence<0&&(!harsh||read.rating<harsh.rating))harsh=read;
+    for(const flag of tasteSignals(b)){
+      const stat=profile.get(flag.id)||{sum:0};
+      stat.sum+=influence;
+      if(influence>0&&(!stat.source||read.rating>stat.source.rating))stat.source=read;
+      profile.set(flag.id,stat);
+    }
+  }
+  return {profile,harsh,count:seen.size};
+}
+function matchTaste(book,profile){
+  let score=0,best=0,link;
+  for(const flag of tasteSignals(book)){
+    const stat=profile.get(flag.id);
+    if(!stat)continue;
+    // Rendimiento decreciente para que una serie larga no monopolice el Codex.
+    const value=flag.weight*Math.sign(stat.sum)*Math.log1p(Math.abs(stat.sum));
+    score+=value;
+    if(value>best){best=value;link={...flag,source:stat.source}}
+  }
+  return {book,score,link};
+}
+function chooseReadings(pool,profile){
+  const available=new Set(pool),choices=[],starts=new Map();
+  const planAuthors=new Set(codexBooks.filter(b=>b.inPlan).map(b=>terms(b.author)));
+  const gaunt=codexBooks.find(b=>b.base===4)?.inPlan;
+  for(const b of codexBooks){
+    const path=routeIndex.get(b);
+    const sequence=path&&(/^(Mundodisco ·|Warhammer 40\.000 · Gaunt en ómnibus|Warhammer · (Herejía|Inquisición)|Dune$|Drizzt$|Dragonlance$|DC · Batman)/.test(path.name)||path.name===b.series);
+    if(gaunt&&b.series==='Warhammer 40.000 · Fantasmas de Gaunt')continue;
+    if(!b.inPlan&&b.series==='Ómnibus y estuches'&&planAuthors.has(terms(b.author)))continue;
+    if(b.inPlan?.status==='leido')continue;
+    // Buscar el primer tomo pendiente antes de aplicar los filtros de la vista.
+    const key=sequence?path.name:looseCollections.test(b.series)?b:b.series;
+    const index=sequence?path.i:b.position||0;
+    if(!starts.has(key)||starts.get(key).index>index)starts.set(key,{book:b,index});
+  }
+  for(const {book} of starts.values()){
+    if(available.has(book))choices.push(matchTaste(book,profile));
+  }
+  return choices;
+}
+function recommendBook(automatic=false,another=false){
+  if(!automatic&&!another)recentPicks=[];
   if(!automatic)nextTemptation=Math.max(nextTemptation,Date.now()+300000);
   const pool=($('#codex').hidden?codexBooks:lexMatches.map(i=>codexBooks[i])).filter(b=>!b.inPlan);
-  if(automatic&&!pool.length)return false;
-  if(!pool.length){modal('Indulto inquisitorial','<p>No hay obras fuera de tu lista con estos filtros. Prueba otra selección.</p>');return}
-  const first=new Map();
-  for(const b of pool){
-    const path=routeIndex.get(b),key=path?.name||b;
-    if(!first.has(key)||path.i<routeIndex.get(first.get(key)).i)first.set(key,b);
+  const {profile,harsh,count}=readerProfile();
+  const ranked=chooseReadings(pool,profile);
+  const options=ranked.some(x=>x.score>=0)?ranked.filter(x=>x.score>=0):ranked;
+  if(!options.length){
+    if(automatic)return false;
+    modal('Indulto inquisitorial','<p>No hay estrenos ni continuaciones disponibles fuera de tu lista con estos filtros. Prueba «Ver todo» o revisa los tomos pendientes.</p>');return;
   }
-  const options=[...first.values()].filter(b=>first.size===1||b.title!==lastPick);
-  const item=options[Math.floor(Math.random()*options.length)];
-  lastPick=item.title;
-  const path=routeIndex.get(item);
-  const reason=path?.i===0?'Empieza por aquí para explorar '+path.name+'.':
-    path?'Primera obra disponible en tu selección de '+path.name+'.':
-    'Hallazgo del archivo de '+(genresOf(item)[0]||codexShelf(item)).toLowerCase()+'.';
-  showFolio(item,reason,first.size>1);
+  const unseen=options.filter(x=>!recentPicks.includes(opinionKey(x.book)));
+  if(!unseen.length)recentPicks=options.length>1?recentPicks.slice(-1):[];
+  const candidates=unseen.length?unseen:options.filter(x=>!recentPicks.includes(opinionKey(x.book)));
+  const top=Math.max(...candidates.map(x=>x.score));
+  const ties=candidates.filter(x=>x.score>=top-0.01);
+  const {book,score,link}=ties[Math.floor(Math.random()*ties.length)];
+  recentPicks.push(opinionKey(book));
+  let reason,judgment;
+  if(score>0&&link){
+    const {source,why,joke}=link;
+    reason=`Por «${source.title}»${source.rating?' ('+source.rating+'/5)':''} · ${why}.`;
+    const theme=tasteSignals(book).find(f=>f.joke&&profile.get(f.id)?.sum>0&&f.weight===5);
+    const verdicts=[theme?.joke||joke||(source.rating===5?'¿Cinco estrellas? El culto a un libro también cuenta como idolatría.':'He vuelto a encontrar el mismo patrón en tus lecturas. ¿Casualidad o doctrina?')];
+    if(source.rating===5)verdicts.push('Cinco estrellas. Hermano, pedí una valoración, no una solicitud de canonización.');
+    if(source.rating===4)verdicts.push('Cuatro estrellas. ¿Te reservas la quinta para cuando el autor se pase al Imperio?');
+    if(!source.rating)verdicts.push('Has terminado el libro sin emitir veredicto. ¿Pretendes que sea yo quien haga todo el trabajo?');
+    if(link.id.startsWith('autor:')||link.id.startsWith('serie:'))verdicts.push('He pedido al servocráneo una segunda opinión. Dice que lo tuyo ya es devoción.');
+    judgment=verdicts[(recentPicks.length-1)%verdicts.length];
+  }else if(score<0){
+    reason='Tus filtros solo dejan lecturas afines a las que puntuaste bajo.';
+    judgment='¿Has venido a darles otra oportunidad o a dictar una segunda condena?';
+  }else if(harsh){
+    reason=`Cambio de rumbo tras tu ${harsh.rating}/5 a «${harsh.title}».`;
+    judgment='¿Y dicen que soy yo quien dicta sentencias implacables? Voy a prestarte mi sello.';
+  }else if(count){
+    reason='Fuera de tus gustos habituales · Una lectura para explorar.';
+    judgment='He encontrado algo que no encaja en tu expediente. Me inquieta lo mucho que eso me alegra.';
+  }else{
+    reason='Primera sugerencia · Marca lecturas y puntúalas para afinar el próximo veredicto.';
+    judgment='Ni una lectura concluida en el registro. ¿También quieres que pase las páginas por ti?';
+  }
+  showFolio(book,reason,options.length>1,judgment);
   return true;
 }
 const opinionKey=b=>b.publicId?'c:'+b.publicId:b.position?JSON.stringify([b.title,b.author]):'';
@@ -4561,12 +4673,12 @@ $('#stacks').onclick=e=>{
   if(!button)return;
   showFolio(codexBooks[Number(button.dataset.folio)]);
 };
-function showFolio(item,reason='',more=false){
+function showFolio(item,reason='',more=false,judgment=''){
   const key=opinionKey(item);
   if(key)item=codexBooks.find(b=>opinionKey(b)===key)||item;
   const route=routeFor(item);
   modal(item.title,`<div class="synopsis">
-    ${reason?'<div class="edict">⚠ Herejía bibliográfica<br><small>'+esc(reason)+'</small></div>'+censure():''}
+    ${reason?'<div class="edict">⚠ Herejía bibliográfica<br><small>'+esc(reason)+'</small></div>'+censure(judgment):''}
     <small>${esc(item.series)}${item.position?' · '+item.position:''}</small>
     <small>${esc([codexShelf(item),...genresOf(item)].join(' · '))}</small>
     ${codexArt(item)}<strong>${esc(item.author)}</strong>
@@ -4593,7 +4705,7 @@ function showFolio(item,reason='',more=false){
   if(item.mine)$('#withdraw').onclick=()=>ask('Retirar ficha','Desaparecerá del Codex comunitario. Las bibliotecas personales conservarán sus copias.',()=>{
     guildCall({op:'withdraw',id:item.publicId}).then(()=>{toast('Ficha retirada');refreshCommunity()}).catch(()=>toast('No se pudo retirar la ficha.'));
   });
-  if(more)$('#another').onclick=()=>recommendBook();
+  if(more)$('#another').onclick=()=>recommendBook(false,true);
   if(reason){dialog.querySelector('[data-action="close"]').focus({preventScroll:true});dialog.scrollTop=0}
   if(route)$('#seeGuide').onclick=()=>{dialog.close();if($("#codex").hidden)browse(true);showRoutes(true,route)};
   $('#seeCycle').onclick=()=>{dialog.close();if($("#codex").hidden)browse(true);filterCodex(item.series);$('#cycle').focus()};

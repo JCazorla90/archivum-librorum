@@ -1098,6 +1098,18 @@ body.browsing #rooms a:not(:hover){color:var(--ink);text-decoration:none}
 #ravenReport,#stacks>.censure{max-width:760px;margin:12px auto}
 #ravenReport .censure p,#stacks .censure p{margin:3px 0;font:18px/1.2 'EB Garamond',Georgia,serif}
 @media(max-width:500px){.bench>div:where(:not(#transcript)){grid-template-columns:60px minmax(0,1fr);gap:10px}.bench>div:first-child{grid-template-columns:78px minmax(0,1fr)}}
+.dissent button[data-side],#finishRoute{display:block;border:1px solid var(--gold);font:600 16px 'EB Garamond',serif;color:var(--ink);background:var(--wash);padding:7px 12px;min-height:40px;margin:6px 0}
+.dissent button[data-side][aria-pressed=true]{color:var(--green);border:2px double currentColor}
+.dissent footer{grid-column:1/-1;font-style:italic;padding:8px 0}
+#supportLedger{padding:10px 0;border-block:1px solid var(--gold);margin:8px 0}
+#supportLedger summary{font:600 16px var(--display);cursor:pointer}
+#supportLedger>div{display:flex;justify-content:space-between;margin:5px 0}
+[data-judge]:not(:empty){display:block;font:italic 17px/1.18 'EB Garamond',serif;padding:6px 0;color:var(--red)}
+#volumes fieldset{margin:8px 0;padding:6px 10px;min-width:0;border:1px solid var(--gold)}
+#volumes legend{font:600 15px var(--display);overflow-wrap:anywhere;max-width:100%}
+#volumes label{display:flex;align-items:center;text-align:left;gap:10px;min-height:40px;line-height:1.15;overflow-wrap:anywhere}
+#volumes input[type=checkbox]{width:19px;height:19px;flex:none;margin:0}
+#finishRoute{margin:10px auto 16px}
 </style>
 </head>
 <body>
@@ -1184,7 +1196,7 @@ body.browsing #rooms a:not(:hover){color:var(--ink);text-decoration:none}
   </div>
   <div class="lexFilters">
     <select id="shelf" aria-label="Sección"><option value="">Todas las secciones</option><option>Narrativa</option><option value="canon">Clásicos literarios</option><option value="sigmar">Warhammer · Age of Sigmar</option><option value="imperium">Warhammer · 40.000</option><option>Comunidad</option><option>Cómic</option><option value="classic">Cómic · Clásicos y novela gráfica</option><option value="dc">Cómic · DC / Vertigo</option><option value="marvel">Cómic · Marvel</option><option value="events">Cómic · Eventos</option><option value="whES">Warhammer · Español</option><option>Manga</option><option>Informática</option><option>Economía</option><option>Ensayo y memorias</option><option>Videojuegos y rol</option><option>Otros de mi lista</option></select>
-    <select id="genre" aria-label="Género"><option value="">Todos los géneros</option><option>Fantasía</option><option>Grimdark</option><option>Terror</option><option>Ciencia ficción</option><option>Misterio</option></select>
+    <select id="genre" aria-label="Género"><option value="">Todos los géneros</option><option>Fantasía</option><option>Grimdark</option><option>Terror</option><option>Ciencia ficción</option><option>Misterio</option><option>Histórica</option></select>
     <select id="membership" aria-label="Estado o posición"><option value="">Todos los libros</option><option value="first">Primeros tomos</option><option value="in">En esta lista</option><option value="out">Fuera de esta lista</option><option value="owned">En estantería</option><option value="read">Leídos</option><option value="unread">Sin terminar</option></select>
   </div></div>
   <p id="lexCount" role="status"></p>
@@ -1467,7 +1479,7 @@ function coverURL(value){
   try{
     const u=new URL(value);
     if(u.protocol!=='https:'||u.port||u.username||u.password)return '';
-    if(!/^(?:imagessl\d*\.casadellibro\.com|(?:m|images)\.media-amazon\.com|images-(?:na|eu)\.ssl-images-amazon\.com|proassetspdlcom\.cdnstatics2\.com|cdn\.agapea\.com|(?:www\.|static\.)?planetadelibros\.com|(?:images|static)\.casa?dellibro\.com|(?:static|images)\.buscalibre\.com|(?:static|images)\.buscalibre\.es|static\.fnac-static\.com|multimedia\.fnac\.com|www\.normaeditorial\.com|cdn\.listadomanga\.es|proassets\.planetadelibros\.com|static\.cegal\.es|media\.stc\.wiki|cdn11\.bigcommerce\.com)$/.test(u.hostname))return '';
+    if(!/^(?:mpd-biblio-covers\.imgix\.net|imagessl\d*\.casadellibro\.com|(?:m|images)\.media-amazon\.com|images-(?:na|eu)\.ssl-images-amazon\.com|proassetspdlcom\.cdnstatics2\.com|cdn\.agapea\.com|(?:www\.|static\.)?planetadelibros\.com|(?:images|static)\.casa?dellibro\.com|(?:static|images)\.buscalibre\.com|(?:static|images)\.buscalibre\.es|static\.fnac-static\.com|multimedia\.fnac\.com|www\.normaeditorial\.com|cdn\.listadomanga\.es|proassets\.planetadelibros\.com|static\.cegal\.es|media\.stc\.wiki|cdn11\.bigcommerce\.com)$/.test(u.hostname))return '';
     if(/\/logos?\/|\.svg$/i.test(u.pathname))return '';
     return u.href;
   }catch{return ''}
@@ -1882,7 +1894,7 @@ function peerStatus(b){
 
 const labels = {pendiente:'Pendiente', leyendo:'Leyendo', leido:'Leído'};
 const fresh = () => ({...(order?blankOrder():{categories:DEFAULT_CATEGORIES,books:DEFAULT_BOOKS}),closed:[],night:false,grid:false});
-const uid = () => crypto.randomUUID?.() || Date.now().toString(36);
+const uid = () => crypto.randomUUID?.() || Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
 const esc = s => String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const today = () => new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
 const icons = {
@@ -2001,7 +2013,8 @@ const libraryIndex={
     ["Danza de dragones","George R. R. Martin","Gobernar Meereen y defender el Muro exigen decisiones que ninguna profecía resuelve.","9788401032462"],
     ["El caballero de los Siete Reinos","George R. R. Martin","Tres aventuras de un caballero errante y su joven escudero antes de la guerra de los Cinco Reyes.","9788401036873"],
     ["Fuego y sangre","George R. R. Martin","Un archimaestre recoge versiones contradictorias de la historia de los primeros reyes Targaryen.","9788401022166"],
-    ["Juego de tronos: Guía de Poniente y el mundo de la serie","Myles McNutt","Guía visual de los territorios y personajes de la adaptación televisiva.","9788467931952"]
+    ["Juego de tronos: Guía de Poniente y el mundo de la serie","Myles McNutt","Guía visual de los territorios y personajes de la adaptación televisiva.","9788467931952"],
+    ["El mundo de hielo y fuego","George R. R. Martin, Elio M. García Jr. y Linda Antonsson","Un archivo ilustrado sobre la historia de Poniente, sus casas y las tierras del otro lado del mar.","9786073132411"]
   ],
   "Carl el Mazmorrero":[
     ["Carl el Mazmorrero","Matt Dinniman","Carl y una gata de concurso entran en una mazmorra televisada tras la demolición de la Tierra.","9788410466135",17],
@@ -3686,6 +3699,208 @@ const libraryIndex={
     ["Metro 2035","Dmitry Glukhovsky","Artyom sube a la superficie para buscar señales de radio que confirmen si queda alguien fuera de Moscú.","9788445015407"]
   ]
 };
+Object.assign(libraryIndex,{
+  "Dune · Preludio": [
+    [
+      "La Casa Atreides",
+      "Brian Herbert y Kevin J. Anderson",
+      "El joven Leto viaja a Ix mientras su padre calcula el precio de una alianza.",
+      "9788497593168"
+    ],
+    [
+      "La Casa Harkonnen",
+      "Brian Herbert y Kevin J. Anderson",
+      "El barón trama su venganza al tiempo que la Bene Gesserit protege sus propios planes.",
+      "9788497593472"
+    ],
+    [
+      "La Casa Corrino",
+      "Brian Herbert y Kevin J. Anderson",
+      "Un proyecto para sustituir la especia amenaza el equilibrio entre las casas.",
+      "9788497932462"
+    ]
+  ],
+  "Dune · Leyendas": [
+    [
+      "La Yihad Butleriana",
+      "Brian Herbert y Kevin J. Anderson",
+      "Una rebelión humana se enfrenta a las máquinas pensantes que dominan la galaxia.",
+      "9788497936729"
+    ],
+    [
+      "La cruzada de las máquinas",
+      "Brian Herbert y Kevin J. Anderson",
+      "La guerra transforma a sus líderes en símbolos que ya no pueden controlar.",
+      "9788483463659"
+    ],
+    [
+      "La batalla de Corrin",
+      "Brian Herbert y Kevin J. Anderson",
+      "Las decisiones de dos familias en el frente marcarán milenios de rivalidad.",
+      "9788483467343"
+    ]
+  ],
+  "Dune · Grandes escuelas": [
+    [
+      "Sisterhood of Dune",
+      "Brian Herbert y Kevin J. Anderson",
+      "La primera hermandad entrena a sus adeptas en un imperio que teme la tecnología. Edición en inglés.",
+      "https://mpd-biblio-covers.imgix.net/9781250319722.jpg?w=520"
+    ],
+    [
+      "Mentats of Dune",
+      "Brian Herbert y Kevin J. Anderson",
+      "Una escuela intenta cultivar la capacidad de cálculo de la mente humana. Edición en inglés.",
+      "https://mpd-biblio-covers.imgix.net/9781250329271.jpg?w=520"
+    ],
+    [
+      "Navigators of Dune",
+      "Brian Herbert y Kevin J. Anderson",
+      "El control de los viajes interestelares enfrenta a mercaderes y fanáticos. Edición en inglés.",
+      "https://mpd-biblio-covers.imgix.net/9781250329288.jpg?w=520"
+    ]
+  ],
+  "Dune · Caladan": [
+    [
+      "Dune The Duke of Caladan",
+      "Brian Herbert y Kevin J. Anderson",
+      "El duque Leto abandona su hogar para atender sus obligaciones imperiales. Edición en inglés.",
+      "https://mpd-biblio-covers.imgix.net/9781250764751.jpg?w=520"
+    ],
+    [
+      "Dune The Lady of Caladan",
+      "Brian Herbert y Kevin J. Anderson",
+      "Jessica debe conciliar las órdenes de la hermandad con sus lealtades familiares. Edición en inglés.",
+      "https://mpd-biblio-covers.imgix.net/9781250765055.jpg?w=520"
+    ],
+    [
+      "Dune The Heir of Caladan",
+      "Brian Herbert y Kevin J. Anderson",
+      "Paul pone a prueba su preparación como heredero en las vísperas del viaje a Arrakis. Edición en inglés.",
+      "https://mpd-biblio-covers.imgix.net/9781250765178.jpg?w=520"
+    ]
+  ],
+  "Dune · Héroes": [
+    [
+      "Princess of Dune",
+      "Brian Herbert y Kevin J. Anderson",
+      "Chani e Irulan crecen a ambos lados de la lucha por la especia. Edición en inglés.",
+      "https://mpd-biblio-covers.imgix.net/9781250906212.jpg?w=520"
+    ],
+    [
+      "Paul of Dune",
+      "Brian Herbert y Kevin J. Anderson",
+      "Los primeros años del gobierno de Paul se alternan con recuerdos de su juventud. Edición en inglés.",
+      "https://mpd-biblio-covers.imgix.net/9781429954723.jpg?w=520"
+    ],
+    [
+      "The Winds of Dune",
+      "Brian Herbert y Kevin J. Anderson",
+      "Jessica vuelve a Arrakis en tiempos de incertidumbre para la familia imperial. Edición en inglés.",
+      "https://mpd-biblio-covers.imgix.net/9781250393401.jpg?w=520"
+    ]
+  ],
+  "Dune · Extras": [
+    [
+      "The Road to Dune",
+      "Frank Herbert, Brian Herbert y Kevin J. Anderson",
+      "Borradores, cartas y escenas descartadas permiten seguir la creación de Arrakis. Edición en inglés.",
+      "https://mpd-biblio-covers.imgix.net/9781429924917.jpg?w=520"
+    ],
+    [
+      "Sands of Dune",
+      "Brian Herbert y Kevin J. Anderson",
+      "Relatos breves exploran vidas que quedan al margen de las crónicas principales. Edición en inglés.",
+      "https://mpd-biblio-covers.imgix.net/9781250805690.jpg?w=520"
+    ]
+  ],
+  "Kingsbridge · Los pilares de la Tierra": [
+    [
+      "Las tinieblas y el alba",
+      "Ken Follett",
+      "Tras una incursión vikinga, un constructor de barcos busca un hogar en la Inglaterra del año 997.",
+      "9788466364249"
+    ],
+    [
+      "Los pilares de la Tierra",
+      "Ken Follett",
+      "Un prior y un maestro constructor comparten la ambición de levantar una catedral.",
+      "9788499086514"
+    ],
+    [
+      "Un mundo sin fin",
+      "Ken Follett",
+      "Cuatro niños presencian un suceso que los unirá en tiempos de peste.",
+      "9788499081229"
+    ],
+    [
+      "Una columna de fuego",
+      "Ken Follett",
+      "El conflicto religioso de la Inglaterra isabelina convierte a dos enamorados en adversarios.",
+      "9788466351058"
+    ],
+    [
+      "La armadura de la luz",
+      "Ken Follett",
+      "Las máquinas textiles amenazan la forma de vida de los artesanos de Kingsbridge.",
+      "9788401030130"
+    ]
+  ],
+  "Julio César · Trilogía del Ascenso": [
+    [
+      "Roma soy yo",
+      "Santiago Posteguillo",
+      "Un joven abogado desafía a la élite romana al acusar a un antiguo gobernador.",
+      "9788466671781"
+    ],
+    [
+      "Maldita Roma",
+      "Santiago Posteguillo",
+      "Entre piratas y rivales políticos, César busca un camino hacia el consulado.",
+      "9788466676564"
+    ],
+    [
+      "Los tres mundos",
+      "Santiago Posteguillo",
+      "En la Galia, César disputa el futuro de Roma mientras sus aliados miden sus fuerzas.",
+      "9788466682701"
+    ]
+  ],
+  "Javier Castillo · El día que se perdió": [
+    [
+      "El día que se perdió la cordura",
+      "Javier Castillo",
+      "Un hombre detenido en Boston convierte un interrogatorio en una cuenta atrás.",
+      "9788483659052"
+    ],
+    [
+      "El día que se perdió el amor",
+      "Javier Castillo",
+      "Una joven llega al FBI con una nota que anuncia un crimen.",
+      "9788466357807"
+    ]
+  ],
+  "Javier Castillo · Independientes": [
+    [
+      "El cuco de cristal",
+      "Javier Castillo",
+      "Una médica recién trasplantada viaja al pueblo de su donante en busca de respuestas.",
+      "9788491293552"
+    ],
+    [
+      "Todo lo que sucedió con Miranda Huff",
+      "Javier Castillo",
+      "Una escapada en pareja se convierte en una búsqueda cuando Miranda desaparece.",
+      "9788466350419"
+    ],
+    [
+      "El susurro del fuego",
+      "Javier Castillo",
+      "Dos mellizos viajan a Canarias tras un tratamiento de quimioterapia. Un incendio transforma su escapada en una búsqueda contrarreloj.",
+      "9788491299790"
+    ]
+  ]
+});
 const folios=Object.entries(libraryIndex).flatMap(([series,list],k)=>list.map(([title,author,blurb,art,base],i)=>({
   title,author,blurb,series,base,position:i+1,code:'COD-'+(i+1),categoryId:'cat-'+(k%15+1),
   coverUrl:/^\d{13}$/.test(art)?isbnImage(art):coverURL(art),realCover:!!art
@@ -3721,8 +3936,9 @@ function genresOf(b){
   const s=b.series,t=b.title,genres=[];
   if(/^(La Compañía Negra|El Ángel de la Noche|Manga · Berserk|La Primera Ley|El Imperio Roto|La guerra de la amapola|Malaz|Warhammer|El imperio del vampiro|Hermanos de sangre|Predicador)/.test(s)||/^(Los diablos|Crossed)/.test(t))genres.push('Grimdark');
   if(/^(Metro ·|Los Caminantes|Cómic · (Los Caminantes|The Walking Dead|Zombi)|Manga · El planeta de los zombis|Zombi|El pasaje|Rojo · Carlos|Apocalipsis Z|True Blood|Manga · Ataque|Warhammer Horror|Manga · (Gantz|Leviatán)|Trilogía de la oscuridad|El imperio del vampiro|Predicador)/.test(s)||/^(El extraño caso del doctor|Otra vuelta de tuerca|La isla del doctor Moreau|It$|Hellboy|Crossed|Entre dos fuegos|Carmilla|Drácula|Frankenstein|Cementerio de animales|Guerra mundial Z|Todos los demonios)/.test(t))genres.push('Terror');
-  if(/^(Jurassic Park|Odisea en el espacio|Metro ·|El pasaje|Herederos del tiempo|Takeshi Kovacs|Apocalipsis Z|Manga · (Gantz|Leviatán|Akira|Pluto|20th)|DC · Transmetropolitan|Warhammer (40|·)|The Expanse|Amanecer Rojo|Fundación|Dune|Crónicas de Dune|Los cantos|Visión ciega|Recomendaciones|La Tierra Fragmentada|La Jerarquía|Invencible)/.test(s)||/^(La isla del doctor Moreau|Yo, robot|La naranja mecánica|Fahrenheit 451|Un mundo feliz|La máquina del tiempo|La guerra de los mundos|El marciano|Proyecto Hail Mary|Artemisa|1984|La carretera|La larga marcha|Frankenstein|Guerra mundial Z|Trilogía Fundación|Ómnibus de Dune)/.test(t))genres.push('Ciencia ficción');
-  if(/^(El Cementerio de los Libros Olvidados|El poder del perro|Dexter|True Blood|Manga · (Death Note|Monster|20th)|Miren Triggs|La sombra del leviatán|Warhammer 40.000 · (Warhammer Crime|Eisenhorn|Inquisición))/.test(s)||/^(Y no quedó ninguno|El nombre de la rosa|El club Dumas|El cartero siempre llama dos veces|El túnel|La chica de nieve)/.test(t))genres.push('Misterio');
+  if(/^(Kingsbridge|Julio César|Las aventuras del capitán Alatriste|The Century)/.test(s))genres.push('Histórica');
+  if(/^(Dune ·|Jurassic Park|Odisea en el espacio|Metro ·|El pasaje|Herederos del tiempo|Takeshi Kovacs|Apocalipsis Z|Manga · (Gantz|Leviatán|Akira|Pluto|20th)|DC · Transmetropolitan|Warhammer (40|·)|The Expanse|Amanecer Rojo|Fundación|Dune|Crónicas de Dune|Los cantos|Visión ciega|Recomendaciones|La Tierra Fragmentada|La Jerarquía|Invencible)/.test(s)||/^(La isla del doctor Moreau|Yo, robot|La naranja mecánica|Fahrenheit 451|Un mundo feliz|La máquina del tiempo|La guerra de los mundos|El marciano|Proyecto Hail Mary|Artemisa|1984|La carretera|La larga marcha|Frankenstein|Guerra mundial Z|Trilogía Fundación|Ómnibus de Dune)/.test(t))genres.push('Ciencia ficción');
+  if(/^(El Cementerio de los Libros Olvidados|El poder del perro|Dexter|True Blood|Manga · (Death Note|Monster|20th)|Javier Castillo ·|Miren Triggs|La sombra del leviatán|Warhammer 40.000 · (Warhammer Crime|Eisenhorn|Inquisición))/.test(s)||/^(Y no quedó ninguno|El nombre de la rosa|El club Dumas|El cartero siempre llama dos veces|El túnel|La chica de nieve)/.test(t))genres.push('Misterio');
   if(/^(Mundodisco|The Witcher|El Ángel de la Noche|La Compañía Negra|El ciclo de los demonios|Caballeros Bastardos|True Blood|DC · Sandman|Manga · (Naruto|Fullmetal|Dragon Ball)|Warhammer (Age|Fantasy)|Manga · Berserk|Cosmere|Añoranzas|Canción|Carl |Crepúsculo|Crónicas de la Dragonlance|El (elfo|imperio|legado|valle|Vatídico|Profeta|Imperio)|Harry Potter|Hermanos|La (guerra|Jerarquía|Primera|rueda|sombra|Tierra)|Lankhmar|Las (raíces|leyes)|Los (magos|fieles)|Malaz|Terramar|Tierra Media|Sendas|Leyendas|Traspié|Crónicas de las Tierras|One Piece|Dragon Ball|The Legend|Cómic)/.test(s)||/^(Los diablos|Entre dos fuegos|Ómnibus (Crónicas|El elfo)|Los libros de Terramar|Hermanos de sangre|La Primera Ley|La guerra de la amapola|Las raíces del caos|Crepúsculo)/.test(t))genres.push('Fantasía');
   return genres;
 }
@@ -3809,7 +4025,21 @@ const routes={
   'Tierra Media':[['El viaje de Bilbo y la Guerra del Anillo','Tierra Media · El Señor de los Anillos',[1,2,3,4]],['Las edades anteriores','Tierra Media · El Señor de los Anillos',[5,6,7,8,9,10]],['Opcional · Archivo de borradores','Tierra Media · Historia de la Tierra Media'],['Opcional · Para profundizar','Tierra Media · Estudios y poemas']],
   'Warhammer · Herejía y Asedio':[['La rebelión de Horus','Warhammer · La Herejía de Horus'],['El cerco','Warhammer · Asedio de Terra',[1,2,3]],['Opcional · La Luna','Warhammer · Asedio de Terra · Complementos',[1]],['El Palacio','Warhammer · Asedio de Terra',[4]],['Opcional · Magnus','Warhammer · Asedio de Terra · Complementos',[2]],['La batalla por Terra','Warhammer · Asedio de Terra',[5,6,7]],['Opcional · Garro','Warhammer · Asedio de Terra · Complementos',[3]],['El fin y la muerte','Warhammer · Asedio de Terra · El fin y la muerte'],['Epílogo opcional','Warhammer · Asedio de Terra · Complementos',[4]]],
   'Warhammer · Inquisición':[['Eisenhorn','Warhammer 40.000 · Eisenhorn',[1,2,3]],['Ravenor','Warhammer 40.000 · Inquisición · Ravenor'],['Bequin','Warhammer 40.000 · Inquisición · Bequin',[1]],['Interludio','Warhammer 40.000 · Eisenhorn',[4]],['Regreso a Bequin','Warhammer 40.000 · Inquisición · Bequin',[2]]],
-  'Dune':[['Frank Herbert','Crónicas de Dune'],['Continuación opcional','Dune · Continuación']],
+  'Dune':[
+    ['Ciclo original · Frank Herbert','Crónicas de Dune'],
+    ['Continuación opcional · Tras Casa Capitular','Dune · Continuación'],
+    ['Orígenes · La guerra contra las máquinas','Dune · Leyendas'],
+    ['Grandes escuelas · Después de Corrin','Dune · Grandes escuelas'],
+    ['Preludio · Las tres casas','Dune · Preludio'],
+    ['Caladan · Antes de Arrakis','Dune · Caladan'],
+    ['Héroes · Precuela e interludios tras Dune y El mesías','Dune · Héroes'],
+    ['Extras · Borradores y relatos','Dune · Extras']
+  ],
+  'Kingsbridge · Los pilares de la Tierra':[['Precuela · Año 997','Kingsbridge · Los pilares de la Tierra',[1]],['De la catedral a la revolución industrial','Kingsbridge · Los pilares de la Tierra',[2,3,4,5]]],
+  'Javier Castillo · De El cuco de cristal a Miren Triggs':[['Autoconclusivos · En cualquier orden','Javier Castillo · Independientes'],['Bilogía · El día que se perdió','Javier Castillo · El día que se perdió'],['Serie · Miren Triggs','Miren Triggs']],
+  'Miren Triggs':['Miren Triggs'],
+  'Julio César · Roma soy yo':['Julio César · Trilogía del Ascenso'],
+  'Canción de hielo y fuego':[['Ciclo principal publicado','Canción de hielo y fuego',[1,2,3,4,5]],['Precuelas · Dunk y Egg y la casa Targaryen','Canción de hielo y fuego',[6,7]],['Historia ilustrada','Canción de hielo y fuego',[9]],['Extra · Adaptación televisiva','Canción de hielo y fuego',[8]]],
   'Drizzt':['El elfo oscuro','El valle del Viento Helado','El legado del drow','Sendas de tinieblas'],
   'Dragonlance':['Crónicas de la Dragonlance','Leyendas de la Dragonlance'],
   'Robin Hobb · Los Seis Ducados':['El Vatídico','Las leyes del mar','El Profeta Blanco','Crónicas de las Tierras de la Lluvia','Traspié y el Bufón'],
@@ -3889,10 +4119,104 @@ function indexRoutes(){
   }
 }
 function routeFor(book){return routeIndex.get(book)?.name}
+function guideReport(name,stages){
+  const volumes=stages.flatMap(stage=>stage.items);
+  const started=volumes.find(b=>b.inPlan?.status==='leyendo');
+  const next=started||volumes.find(b=>b.inPlan?.status!=='leido');
+  const count=volumes.length;
+  const notes=[
+    [/^Dune$/,'Seis crónicas de Frank Herbert bastan para entrar en Arrakis. El resto de la expedición es voluntario. Raciona el agua.'],
+    [/Kingsbridge/,'He ordenado los archivos por siglo. La precuela va antes de la catedral, aunque Follett pusiera sus cimientos mucho después.'],
+    [/Julio César/,'En Roma una acusación bien formulada abre más puertas que una legión. Tomad notas para la próxima denuncia.'],
+    [/Javier Castillo/,'Los expedientes de Miren van juntos. El cuco de cristal se investiga por separado.'],
+    [/Miren Triggs/,'Conserva los recortes de prensa. Miren no es la única que sigue el rastro.'],
+    [/Herejía/,'Horus tuvo una flota. Tú tienes un marcapáginas. Intenta no perderlo.'],
+    [/Warhammer|Primarcas/,'Coteaz ha requisado los mapas del sector. Mantente junto a tu capítulo.'],
+    [/Mundodisco/,'No interrogues a la tortuga. Sigue este arco y deja a los elefantes en paz.'],
+    [/Malaz/,'Anota nombres y compañías. El Imperio de Malaz no expide organigramas a los reclutas.'],
+    [/Cosmere|Bruma|Tormentas/,'Si dos testigos de mundos distintos se parecen demasiado, anótalo. Todavía no abras la enciclopedia.'],
+    [/Tierra Media/,'Los apéndices son terreno de exploración. El Concilio no exige aprender élfico.'],
+    [/Harry Potter/,'La sección prohibida de Hogwarts tiene una seguridad lamentable. He solicitado un pase.'],
+    [/Witcher/,'Los relatos de Geralt contienen antecedentes esenciales. No te saltes el interrogatorio.'],
+    [/Canción de hielo/,'Lleva un censo de las casas de Poniente. Escríbelo a lápiz.'],
+    [/Fundación/,'Seldon previó varias crisis. Tu ritmo de lectura sigue fuera del modelo.'],
+    [/Batman/,'He pedido los archivos de Gotham. El comisario insiste en que espere a que anochezca.'],
+    [/Marvel|DC · Eventos/,'Cada evento abre varios frentes. Sigue los tomos numerados antes de investigar los cruces.'],
+    [/Berserk/,'La espada de Guts y esta colección comparten un problema. Ninguna cabe en la balda superior.'],
+    [/Metro/,'Marca cada estación en el plano. Bajo Moscú hasta una línea de transbordo tiene enemigos.'],
+    [/Amanecer Rojo/,'En Marte el color de la cubierta no determina tu casta. Aún.']
+  ];
+  const note=notes.find(([pattern])=>pattern.test(name))?.[1]||
+    (count>=20?'Pide refuerzos para la estantería.':count===3?'Una trilogía. Hasta Greyfax acepta tres testimonios.':count===2?'Dos testimonios. Contrasta sus versiones.':stages.length>1?'He dividido la investigación en '+stages.length+' etapas.':'He numerado los testimonios para tu investigación.');
+  const progress=!next?'Expediente completo. Archivado bajo tu sello.':
+    `${started?'En curso':'Siguiente'} · n.º ${volumes.indexOf(next)+1}, «${next.title}».`;
+  return esc(`${name} · ${count} ${count===1?'título':'títulos'}. ${note} ${progress}`);
+}
+function catalogRecord(item){
+  let cat=state.categories.find(c=>c.name==='Lecturas del Codex');
+  if(!cat){cat={id:uid(),name:'Lecturas del Codex'};state.categories.push(cat)}
+  const id=uid();
+  const record={id,title:item.title,author:item.author,categoryId:cat.id,code:'COD-'+id.slice(0,8),pages:null,notes:'',edition:'',owned:false,stockAlert:false,rating:0,coverUrl:item.coverUrl||'',realCover:!!item.coverUrl};
+  state.books.push(record);
+  return record;
+}
+function finishRoute(name,stages){
+  const seen=new Set(),pending=[];
+  let skipped=0;
+  const groups=stages.map(({label,items})=>{
+    const rows=[];
+    for(const entry of items){
+      const key=opinionKey(entry);
+      if(seen.has(key))continue;
+      seen.add(key);
+      if(entry.inPlan?.watch){skipped++;continue}
+      if(entry.inPlan?.status==='leido')continue;
+      const i=pending.push(entry)-1;
+      rows.push(`<label><input type="checkbox" name="volume${i}" checked> ${esc(entry.title)}${entry.inPlan?.status==='leyendo'?' · En curso':''}</label>`);
+    }
+    return rows.length?`<fieldset><legend>${esc(label)}</legend>${rows.join('')}</fieldset>`:'';
+  });
+  if(!pending.length)return toast(skipped?'Termina la sesión de lectura antes de continuar.':'Ya has leído toda la guía.');
+  modal('Marcar saga como leída',`<p><b>${esc(name)}</b> · ${order?'Se añadirán los títulos que falten a la lista común. Solo cambia tu progreso.':'Los títulos nuevos irán a Lecturas del Codex.'} Se conservan las lecturas anteriores.${skipped?' Se omite la sesión activa.':''}</p>
+    <label>Fecha común (opcional)<input type="date" name="completed" max="9999-12-31"></label>
+    <small>Sin fecha cuentan en el total, pero no en el anuario.</small>
+    <div id="volumes"><label><input id="toggleAll" type="checkbox" checked> Seleccionar todos</label>${groups.join('')}</div>
+    <p id="batchCount" role="status"></p>`,'Guardar lecturas',data=>{
+    const selected=pending.filter((_,i)=>data['volume'+i]);
+    if(!selected.length)return false;
+    const previous=structuredClone(state);
+    let total=0;
+    for(const entry of selected){
+      const b=state.books.find(x=>sameVolume(entry,x))||catalogRecord(entry);
+      if(b.status==='leido'||b.watch)continue;
+      changeStatus(b,'leido',data.completed);
+      total++;
+    }
+    if(!valid(state)||!save()){
+      state=previous;toast('No se guardó la selección. Comprueba el espacio disponible.');return false;
+    }
+    dialog.close();render();$('#routeName').focus({preventScroll:true});
+    toast(total===1?'Una lectura registrada':total+' lecturas registradas');
+    return false;
+  });
+  const boxes=[...dialog.querySelectorAll('#volumes fieldset input')];
+  const toggle=$('#toggleAll');
+  function recount(){
+    const n=boxes.filter(b=>b.checked).length;
+    toggle.checked=n===boxes.length;toggle.indeterminate=n>0&&n<boxes.length;
+    $('#batchCount').textContent=`${n} de ${boxes.length} seleccionados`;
+    dialog.querySelector('[type=submit]').disabled=!n;
+  }
+  $('#volumes').onchange=e=>{
+    if(e.target===toggle)boxes.forEach(b=>b.checked=toggle.checked);
+    recount();
+  };
+  recount();
+}
 let guideDebate;
 function drawRoute(){
   const name=$('#routeName').value;
-  if(guideDebate?.name!==name)guideDebate={name,html:asideFor('guide')};
+  if(guideDebate?.name!==name)guideDebate={name,id:randomDebate('guide')};
   let count=0,read=0;
   const stages=routeStages($('#routeName').value);
   const chronology=/^(DC|Marvel) · Eventos$/.test($('#routeName').value);
@@ -3901,7 +4225,10 @@ function drawRoute(){
     if(status==='leido')read++;
     return `<button type="button" class="folioBook" data-folio="${codexBooks.indexOf(b)}"><b>${++count}</b>${codexArt(b)}<strong>${esc(b.title)}</strong><small>${chronology?esc(b.blurb.split(' · ')[0])+' · ':''}${status==='leido'?'✓ Leído':status==='leyendo'?'Leyendo':status?'En lista':'Ver ficha'}</small>${scoreLabel(b)}</button>`;
   }).join('')}</div></section>`).join('');
-  $('#stacks').insertAdjacentHTML('afterbegin',testimony('eisenhorn',read===count&&count?'Expediente completo. Antes de sellarlo, comprueba los apéndices.':chronology?'He ordenado los tomos por evento. Las consecuencias de una crisis suelen esconderse en la siguiente.':'Sigue los sellos numerados. Si dos tomos se contradicen, conserva ambos como prueba.',null,guideDebate.html));
+  const exchange=guideDebate.id?minute(guideDebate.id):'';
+  const finish=count>read?'<button id="finishRoute" type="button">Marcar saga como leída</button>':'';
+  $('#stacks').insertAdjacentHTML('afterbegin',testimony('eisenhorn',guideReport(name,stages),null,exchange)+finish);
+  if(finish)$('#finishRoute').onclick=()=>finishRoute(name,stages);
   $('#lexCount').textContent=`${chronology?'Cronología por tomos · Selección de eventos':'Orden sugerido'} · ${read} de ${count} fichas leídas en esta lista`;
   $('#turnPage').hidden=true;
   hydrateImages();
@@ -4234,46 +4561,224 @@ const tribunalMinutes={
   shelf:[
     ['greyfax','Solicito el precinto de la cesta.','vail','Denegado. Es la única lista que lleva al día.'],
     ['eisenhorn','Puede que ese tomo contenga la clave de toda la saga.','greyfax','Que empiece por abrir el primero.'],
-    ['ravenor','Detecto una intención sincera de leerlo.','vail','Anótala junto a las otras. Por orden alfabético, si eres tan amable.']
+    ['ravenor','Detecto una intención sincera de leerlo.','vail','Anótala junto a las otras. Por orden alfabético, si eres tan amable.'],
+    ["vail","Propongo que «pendiente» pase a ser un género literario.","greyfax","Propongo que pase a ser un delito."],
+    ["ravenor","A este ritmo, la pila sobrevivirá a tres generaciones.","eisenhorn","Excelente. Por fin alguien funda una biblioteca familiar."],
+    ["coteaz","Por cada tomo adquirido, deberá terminar dos.","vail","Acabas de hundir la economía de seis mundos colmena."],
+    ["greyfax","Ha comprado otra edición del mismo libro.","eisenhorn","La traducción difiere en tres adjetivos. Necesito cotejarlos."],
+    ["eisenhorn","El olor a papel antiguo justifica la compra.","ravenor","Mi silla detecta humedad y dos especies de moho."]
   ],
   joint:[
     ['coteaz','Que cada hermano defienda su elección en diez palabras.','vail','Concedo doce. Dos se les van en «depende, hermano».'],
-    ['greyfax','Hay que erradicar esa divergencia de gustos.','vail','Katarinya, te pedí una lectura conjunta. Necesito que al final queden lectores.']
+    ['greyfax','Hay que erradicar esa divergencia de gustos.','vail','Katarinya, te pedí una lectura conjunta. Necesito que al final queden lectores.'],
+    ["vail","Un relato corto. Por una vez podríamos terminar todos el mismo mes.","eisenhorn","Un ómnibus también es un solo libro."],
+    ["coteaz","Todos al capítulo diez antes del domingo.","ravenor","Uno escucha el audiolibro. ¿Invadimos su minuto cuarenta y tres?"],
+    ["greyfax","El último en terminar fregará el refectorio.","vail","Así fue como perdimos al único que sabía cocinar."],
+    ["eisenhorn","Sugiero una novela de misterio.","coteaz","Sugiero interrogar al autor y ahorrarnos trescientas páginas."],
+    ["ravenor","Dos hermanos ansían romance. Lo percibo con claridad.","greyfax","Identifícalos. El club de poesía tiene dos vacantes."]
   ],
   vote:[
     ['greyfax','Exijo un segundo escrutinio.','coteaz','Concedido. Acabo de contar los votos otra vez. Abrid el libro.'],
-    ['coteaz','Que conste en acta la disciplina del capítulo.','vail','He dejado un espacio en blanco por si llega a manifestarse.']
+    ['coteaz','Que conste en acta la disciplina del capítulo.','vail','He dejado un espacio en blanco por si llega a manifestarse.'],
+    ["coteaz","El águila ha picoteado la segunda papeleta. Tenemos ganador.","vail","Retiro las migas y repetimos el procedimiento."],
+    ["greyfax","Quien se abstiene oculta algo.","ravenor","En este caso, una siesta."],
+    ["eisenhorn","Admitamos votos escritos en lenguas muertas.","coteaz","Ya me cuesta descifrar la letra de los vivos."],
+    ["vail","Propongo que desempate el hermano con menos pendientes.","greyfax","Acabas de entregar el poder al único que nunca actualiza la lista."],
+    ["ravenor","Conozco el resultado antes de abrir la urna.","coteaz","Y yo conozco el reglamento. Aparta la silla."]
   ],
   guide:[
     ['greyfax','Ese volumen figura en el índice de obras prohibidas.','eisenhorn','Precisamente. ¿Cómo crees que di con él?'],
-    ['eisenhorn','El apéndice merece una investigación aparte.','vail','Y así, hermanos, es como una trilogía acaba ocupando dos baldas.']
+    ['eisenhorn','El apéndice merece una investigación aparte.','vail','Y así, hermanos, es como una trilogía acaba ocupando dos baldas.'],
+    ["eisenhorn","La precuela ilumina el desenlace. Debería ir primero.","vail","También lo ilumina la última página. No empecemos por ahí."],
+    ["ravenor","He calculado dieciséis órdenes de lectura válidos.","greyfax","Quince células disidentes. Dame sus coordenadas."],
+    ["vail","Sugiero saltarse el árbol genealógico.","eisenhorn","Esa rama ilegítima explica dos guerras y el apellido del caballo."],
+    ["coteaz","La saga se leerá por orden de publicación.","ravenor","El tercer volumen viaja en el tiempo. Técnicamente ya lo hemos leído."],
+    ["greyfax","Retirad la guía. Hay una revelación en el título.","vail","Se titula «El regreso del rey». Su Majestad tampoco fue discreta."]
   ],
   log:[
     ['ravenor','Percibo actividad mental incluso con el cronómetro en pausa.','vail','Está eligiendo marcapáginas, Gideon. Descuéntalo.'],
-    ['greyfax','Un día sin lectura constituye una falta de fe.','ravenor','También puede constituir un martes. Necesito más datos.']
+    ['greyfax','Un día sin lectura constituye una falta de fe.','ravenor','También puede constituir un martes. Necesito más datos.'],
+    ["ravenor","Cuenta las páginas del prólogo. También exigen atención.","greyfax","El prólogo lo escribió su madre. Exijo una auditoría independiente."],
+    ["vail","Dejad que cuente la relectura. Esta vez entendió el final.","coteaz","Que lo demuestre ante el pleno. Sin consultar la contraportada."],
+    ["eisenhorn","Consultar el mapa durante media hora es investigar.","ravenor","Lo tenía al revés, Gregor."],
+    ["coteaz","Cincuenta páginas al día. Sin excepciones.","vail","El hermano ha elegido un atlas. Espero que estés satisfecho."],
+    ["greyfax","Se quedó dormido con el libro abierto. Descuenta la sesión.","ravenor","Soñó con el capítulo siguiente. Le concedo media página."]
   ]
 };
-function minute([one,a,two,b]){
-  return `<aside class="dissent" aria-label="Discrepancia del tribunal">${[[one,a],[two,b]].map(([id,line])=>
-    `<div>${likeness(id)}<span><b>${court[id][0]}</b> ${line}</span></div>`).join('')}</aside>`;
+// Los índices forman parte del expediente. Añadir las nuevas actas al final de cada tema.
+const proceedings=new Map(Object.entries(tribunalMinutes).flatMap(([topic,lines])=>
+  lines.map((line,i)=>[topic+'-'+i,line])));
+const tribunalUser=identity;
+let supportKey='',support={},supportDirty=false,sendingSupport=false;
+function mergeSupport(...logs){
+  const out={};
+  for(const log of logs)for(const [id,value] of Object.entries(log||{})){
+    if(!/^[a-z]{1,12}-\d{1,3}$/.test(id)||!Array.isArray(value))continue;
+    const [side,at,turned]=value;
+    if(![0,2].includes(side)||!Number.isSafeInteger(at)||at<1)continue;
+    if(!out[id]||at>out[id][1]||at===out[id][1]&&side>out[id][0])out[id]=[side,at,turned?1:0];
+  }
+  return out;
 }
+function supportCache(){
+  const data=JSON.parse(localStorage.getItem(supportKey)||'{}');
+  return {log:mergeSupport(data.log),dirty:!!data.dirty};
+}
+function writeSupport(log,dirty){
+  if(localStorage.getItem(identityKey)!==tribunalUser)throw Error('session');
+  localStorage.setItem(supportKey,JSON.stringify({log,dirty}));
+  support=log;supportDirty=dirty;
+}
+async function syncSupport(){
+  if(!tribunalUser||!supportKey||sendingSupport||identity!==tribunalUser)return;
+  sendingSupport=true;
+  try{
+    for(let i=0;i<4;i++){
+      const remote=await guildCall({op:'support'},tribunalUser);
+      const cloud=remote.data?await cipher(tribunalUser,'tribunal',remote.data,true):{};
+      const merged=mergeSupport(cloud,supportCache().log,support);
+      if(!same(merged,cloud)){
+        const data=await cipher(tribunalUser,'tribunal',merged);
+        try{await guildCall({op:'support',rev:remote.rev,data},tribunalUser)}
+        catch(err){if(err.message==='409')continue;throw err}
+      }
+      const next=mergeSupport(merged,supportCache().log,support);
+      writeSupport(next,!same(next,merged));
+      if(!supportDirty)break;
+    }
+  }catch{
+    if(supportDirty)toast('Apoyo guardado en este dispositivo. Sincronización pendiente.');
+  }finally{sendingSupport=false;refreshMinutes()}
+}
+async function initSupport(){
+  try{
+    const k='archivum.tribunal.'+(tribunalUser?await digest('tribunal:'+tribunalUser):'local');
+    supportKey=k;
+    const cached=supportCache();
+    support=cached.log;supportDirty=cached.dirty;
+    refreshMinutes();
+    syncSupport();
+  }catch{supportKey='';toast('No se pudo abrir el expediente local.')}
+}
+function positions(){
+  return Object.entries(support).filter(([id])=>proceedings.has(id)).sort((a,b)=>b[1][1]-a[1][1])
+    .map(([id,[side,,turned]])=>({id,ally:proceedings.get(id)[side],rival:proceedings.get(id)[2-side],turned}));
+}
+const retorts={
+  vail:['Por fin alguien que lee las notas al pie.','He corregido tu expediente. Donde decía «criterio propio» ahora dice «pendiente de revisión».'],
+  greyfax:['Testimonio admisible. De momento.','Tu nombre acaba de pasar del margen al encabezado.'],
+  ravenor:['Ya conocía tu respuesta. Aprecio la confirmación.','Qué curioso. Tu conciencia acaba de pedir un abogado.'],
+  eisenhorn:['Te confiaré la llave de la sección restringida.','Qué lástima. Ya tenía un apéndice dedicado a ti.'],
+  coteaz:['Constará tu lealtad en el acta.','El águila ya conoce tu cara.']
+};
+function judgmentOf(id){
+  const history=positions();
+  const backed=history.filter(h=>h.ally===id).length;
+  const opposed=history.filter(h=>h.rival===id);
+  const betrayal=opposed.find(h=>h.turned);
+  if(betrayal)return `Me diste la razón y luego te pasaste al bando de ${court[betrayal.ally][0]}. ${retorts[id][1]}`;
+  if(opposed.length>backed)return `Has tomado partido contra mí ${opposed.length===1?'una vez':opposed.length+' veces'}. La última, por ${court[opposed[0].ally][0]}. ${retorts[id][1]}`;
+  if(backed&&backed===opposed.length)return 'Tantos apoyos como desplantes. ¿Lealtad al Tribunal o a la moneda que lanzas?';
+  if(backed)return `${backed===1?'Un apoyo':backed+' apoyos'} a mi favor. ${retorts[id][0]}`;
+  return '';
+}
+function offlinePositions(){
+  try{return mergeSupport(JSON.parse(localStorage.getItem('archivum.tribunal.local')||'{}').log)}
+  catch{return {}}
+}
+function supportSummary(){
+  const h=positions();
+  const counts=Object.entries(court).map(([id,[name]])=>[name,h.filter(x=>x.ally===id).length]).sort((a,b)=>b[1]-a[1]);
+  return `<summary>Expediente privado · ${h.length} de ${proceedings.size} deliberaciones</summary>
+    <p>${tribunalUser?supportDirty?'Sincronización pendiente':'Vinculado a tu cuenta':'Guardado en este navegador'} · Un apoyo por debate. Cambiar de bando deja constancia.</p>
+    ${tribunalUser&&Object.keys(offlinePositions()).length?'<button type="button" id="adoptSupport">Importar apoyos locales sin cuenta</button>':''}
+    ${counts.map(([name,n])=>`<div><span>${name}</span> <b>${n}</b></div>`).join('')}
+    ${h.length?`<p>Último apoyo · ${court[h[0].ally][0]}${h[0].turned?' · Cambio de bando':''}</p>`:''}`;
+}
+function sideContent(id){
+  const line=proceedings.get(id),record=support[id];
+  const choice=record?.[0];
+  const reaction=record?`<footer><b>${court[line[2-choice]][0]}</b> ${record[2]?'Antes me dabas la razón. El acta conserva las dos versiones. ':''}${retorts[line[2-choice]][1]}</footer>`:'';
+  return [0,2].map(n=>`<div>${likeness(line[n])}<span><b>${court[line[n]][0]}</b> ${line[n+1]}
+    <button type="button" data-side="${n}" aria-pressed="${choice===n}" aria-label="Apoyar a ${court[line[n]][0]}">${choice===n?'✓ Tu apoyo':record?'Cambiar de bando':'Darle la razón'}</button></span></div>`).join('')+reaction;
+}
+function minute(id){
+  return `<aside class="dissent" data-case-id="${id}" aria-label="Discrepancia del tribunal">${sideContent(id)}</aside>`;
+}
+function refreshMinutes(){
+  const ledger=$('#supportLedger');
+  if(ledger){
+    const summary=supportSummary();
+    if(ledger.innerHTML!==summary)ledger.innerHTML=summary;
+  }
+  for(const item of document.querySelectorAll('[data-judge]'))item.textContent=judgmentOf(item.dataset.judge);
+  for(const panel of document.querySelectorAll('[data-case-id]')){
+    const next=sideContent(panel.dataset.caseId);
+    if(panel.innerHTML===next)continue;
+    const focus=panel.contains(document.activeElement)?document.activeElement.dataset.side:null;
+    panel.innerHTML=next;
+    if(focus!=null)panel.querySelector('[data-side="'+focus+'"]')?.focus({preventScroll:true});
+  }
+}
+document.addEventListener('click',event=>{
+  if(event.target.id==='adoptSupport'){
+    try{
+      if(!supportKey||!tribunalUser)throw Error();
+      const log={...offlinePositions(),...mergeSupport(support,supportCache().log)};
+      writeSupport(log,true);
+      localStorage.removeItem('archivum.tribunal.local');
+      refreshMinutes();syncSupport();
+    }catch{toast('No se pudieron importar los apoyos.')}
+    return;
+  }
+  const button=event.target.closest('button[data-side]');
+  if(!button)return;
+  const id=button.closest('[data-case-id]').dataset.caseId;
+  const side=Number(button.dataset.side);
+  try{
+    if(!supportKey)throw Error();
+    const log=mergeSupport(support,supportCache().log);
+    const old=log[id];
+    if(old?.[0]!==side){
+      log[id]=[side,Math.max(Date.now(),(old?.[1]||0)+1),old?1:0];
+      writeSupport(log,!!tribunalUser);
+      toast(court[proceedings.get(id)[side]][0]+' recordará tu apoyo.');
+      syncSupport();
+    }else support=log;
+    refreshMinutes();
+  }catch{toast('No se pudo registrar tu apoyo. Recarga el archivo.')}
+});
+window.addEventListener('storage',e=>{
+  if(e.key!==supportKey||!e.newValue)return;
+  const cached=supportCache();
+  support=cached.log;supportDirty=cached.dirty;refreshMinutes();
+});
+window.addEventListener('online',syncSupport);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncSupport()});
+setInterval(()=>{if(supportDirty&&!document.hidden)syncSupport()},60000);
+setTimeout(initSupport,0);
 let lastDispute=0;
-function asideFor(topic){
+function randomDebate(topic){
   if(Date.now()-lastDispute<90000||Math.random()>=.23)return '';
   lastDispute=Date.now();
-  const lines=tribunalMinutes[topic];
-  return minute(lines[Math.floor(Math.random()*lines.length)]);
+  return topic+'-'+Math.floor(Math.random()*tribunalMinutes[topic].length);
+}
+function asideFor(topic){
+  const id=randomDebate(topic);
+  return id?minute(id):'';
 }
 function testimony(id,html,topic,exchange=topic?asideFor(topic):''){
-  return `<div class="censure">${likeness(id)}<div><b>${court[id][0]}</b><p>${html}</p></div>${exchange}</div>`;
+  return `<div class="censure">${likeness(id)}<div><b>${court[id][0]}</b><p>${html}</p><i data-judge="${id}">${judgmentOf(id)}</i></div>${exchange}</div>`;
 }
 function convene(){
   modal('Tribunal inquisitorial',`<section class="bench">
-    ${Object.entries(court).map(([id,[name,duty,,line]])=>`<div>${likeness(id)}<div><small>${duty}</small><h3>${name}</h3><p>«${line}»</p></div></div>`).join('')}
+    ${Object.entries(court).map(([id,[name,duty,,line]])=>`<div>${likeness(id)}<div><small>${duty}</small><h3>${name}</h3><p>«${line}»</p><i data-judge="${id}">${judgmentOf(id)}</i></div></div>`).join('')}
+    <details id="supportLedger">${supportSummary()}</details>
     <button id="debate" type="button">Escuchar deliberación</button>
     <div id="transcript" aria-live="polite"></div><small>Recreación del Archivum · Diálogos originales</small>
   </section>`);
-  const lines=Object.values(tribunalMinutes).flat();
+  syncSupport();
+  const lines=[...proceedings.keys()];
   let i=Math.floor(Math.random()*lines.length);
   $('#debate').onclick=()=>{
     $('#transcript').innerHTML=minute(lines[i++%lines.length]);
@@ -5009,22 +5514,15 @@ function logFolio(item){
   const b=item.inPlan;
   if(b?.watch)return toast('Termina primero la sesión de lectura.');
   modal(item.title,`<p>${order?'El título y tu estado serán visibles en esta cofradía.':'Se guardará como leído en tu biblioteca privada.'} La nota y la reseña son privadas.</p>
-    <label>Fecha de lectura<input type="date" name="finishedDate" max="9999-12-31" value="${esc(b?.status==='leido'?b.finishedDate||'':today())}"></label>
+    <label>Fecha de lectura (opcional)<input type="date" name="finishedDate" max="9999-12-31" value="${esc(b?.finishedDate||'')}"></label>
+    <small>Sin fecha cuenta en el total, pero no en el anuario.</small>
     <label>Nota opcional<select name="rating">${[0,1,2,3,4,5].map(n=>`<option value="${n}" ${n===b?.rating?'selected':''}>${'★'.repeat(n)||'Sin valorar'}</option>`).join('')}</select></label>
     <label>Reseña privada (opcional)<textarea name="review" rows="4" maxlength="2000">${esc(b?.review)}</textarea></label>
     ${identity&&opinionKey(item)?'<label><input type="checkbox" name="previewOpinion"> Revisar una publicación opcional al guardar</label>':''}`,'Guardar lectura',d=>{
       let record=state.books.find(x=>x.id===b?.id)||state.books.find(x=>sameVolume(item,x));
       if(record?.watch){toast('Termina primero la sesión de lectura.');return false}
-      if(!record){
-        let cat=state.categories.find(c=>c.name==='Lecturas del Codex');
-        if(!cat){cat={id:uid(),name:'Lecturas del Codex'};state.categories.push(cat)}
-        const id=uid();
-        record={id,title:item.title,author:item.author,categoryId:cat.id,code:'COD-'+id.slice(0,8),pages:null,notes:'',edition:'',owned:false,stockAlert:false,coverUrl:item.coverUrl||'',realCover:!!item.coverUrl};
-        state.books.push(record);
-      }
-      const undated=record.status==='leido'&&!d.finishedDate;
+      if(!record)record=catalogRecord(item);
       changeStatus(record,'leido',d.finishedDate);
-      if(undated)record.finishedDate=null;
       record.rating=Number(d.rating);record.review=d.review.trim();
       toast('Lectura registrada');
       if(d.previewOpinion)setTimeout(()=>{
@@ -6004,6 +6502,7 @@ function signOut(){
   modal('Cerrar sesión','<p>Se quitarán la vinculación y las copias sincronizadas de este navegador. Para volver necesitarás tu contraseña o el enlace privado.</p><p id="signOutStatus" role="status"></p>','Cerrar sesión',()=>{
     try{
       if(running||$('#warning').textContent||identity!==localStorage.getItem(identityKey)||lastSaved!==localStorage.getItem(key))throw Error();
+      if(supportKey&&supportCache().dirty){syncSupport();$('#signOutStatus').textContent='Sincroniza primero tu expediente del Tribunal.';return false}
       for(const k of keys){
         const pending=localStorage.getItem(k+'.penitencia');
         if(pending&&mergeSentences([JSON.parse(pending)]).length){
@@ -6015,6 +6514,7 @@ function signOut(){
         if(cached.namePending||cached.tastesPending||!valid(cached)||!same(shelfOf(cached),cached.base||(k==='archivum.v1'?{books:DEFAULT_BOOKS,categories:DEFAULT_CATEGORIES}:blankOrder())))throw Error();
       }
       clearTimeout(timeout);
+      if(supportKey)localStorage.removeItem(supportKey);
       localStorage.removeItem(identityKey);localStorage.removeItem('archivum.guilds');
       identity=null;
       for(const k of keys){localStorage.removeItem(k);localStorage.removeItem(k+'.penitencia')}
@@ -6220,7 +6720,7 @@ function clearFilters(){filters.clear();$('#query').value=''}
 function changeStatus(b,status,date){
   b.status=status;
   if(status==='pendiente'||(status==='leido'&&b.pages))delete b.currentPage;
-  b.finishedDate=status==='leido'?date||today():null;
+  b.finishedDate=status==='leido'?(date===undefined?today():date||null):null;
 }
 function editBook(old,category,seed={}){
   const b=old?automaticCover(old):{categoryId:category?.id||state.categories[0].id,status:'pendiente',rating:0,...seed};
@@ -6252,7 +6752,7 @@ function editBook(old,category,seed={}){
     <label class="newGroup" hidden>Nombre del grupo<input name="newGroup" required disabled maxlength="180"></label>
     ${field('edition','Edición')}${select('status','Estado',Object.entries(labels))}
     ${field('currentPage','Última página leída','type="number" min="0" inputmode="numeric" placeholder="0"')}
-    ${field('finishedDate','Fecha de finalización','type="date" max="9999-12-31"')}
+    ${field('finishedDate','Fecha de finalización (opcional)','type="date" max="9999-12-31"')}
     ${select('rating','Valoración',[0,1,2,3,4,5].map(i=>[i,'★'.repeat(i)||'Sin valorar']))}
     ${box('owned','En estantería')}${box('stockAlert','Alerta de stock')}
 
@@ -6314,7 +6814,7 @@ function editBook(old,category,seed={}){
     form.currentPage.parentElement.hidden=form.currentPage.disabled;
     pageLimit();
     form.finishedDate.disabled=form.status.value!=='leido';
-    if(!form.finishedDate.disabled&&!form.finishedDate.value)form.finishedDate.value=today();
+
   };
   form.status.onchange();
 }
